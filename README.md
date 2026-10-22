@@ -7,7 +7,8 @@
 [![Node.js](https://img.shields.io/badge/Backend-Node%20%2B%20Express%205-339933?style=flat-square&logo=nodedotjs)](backend)
 [![MongoDB](https://img.shields.io/badge/Database-MongoDB%20Atlas-47A248?style=flat-square&logo=mongodb)](backend)
 [![Redis](https://img.shields.io/badge/Cache-Upstash%20Redis-DC382D?style=flat-square&logo=redis)](backend)
-[![Live Demo](https://img.shields.io/badge/Live-Demo-00FF88?style=flat-square&logo=render)](https://uttarakhand-hackathon-project.onrender.com)
+[![Cloudflare Pages](https://img.shields.io/badge/Deployed-Cloudflare%20Pages-F38020?style=flat-square&logo=cloudflare)](https://discovery-uttarakhand.pages.dev)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-00FF88?style=flat-square&logo=cloudflare)](https://discovery-uttarakhand.pages.dev)
 
 ---
 
