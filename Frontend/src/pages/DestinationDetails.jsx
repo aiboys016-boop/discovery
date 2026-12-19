@@ -41,10 +41,20 @@ import {
   getHimalayanFallbackImage, 
   getRealDestinationPhotos, 
   getAssetUrl, 
-  getCardImages,
   getEntityPlaceholderSvg,
   handleEntityImageError
 } from '../utils/imageHelpers';
+import {
+  DestinationGallerySection,
+  DestinationLightboxModal,
+  AllPhotosModal
+} from '../components/destinations/DestinationGallery';
+import {
+  DestinationStaysNearby,
+  DestinationAdventuresNearby,
+  DestinationKeyFactsGrid,
+  DestinationCopilotSidebar
+} from '../components/destinations/DestinationNearbyCards';
 
 // Destination Details component
 export default function DestinationDetails() {
@@ -569,232 +579,26 @@ export default function DestinationDetails() {
       </section>
 
       {/* ── 5. Photographic Showcase & Dynamic Interactive Gallery ── */}
-      <section id="gallery" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 w-full">
-        
-        {/* Section Header with Clean Himalayan Archive Badge */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-[#0f3d2e] border border-emerald-300">
-                <Camera size={11} className="text-emerald-700" />
-                <span>Ultra-HD Himalayan Visuals</span>
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {allGalleryPhotos.length} Curated Photos
-              </span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
-              Photographic Showcase of {destination.name}
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-500 font-medium">
-              100% authentic mountain photography, reflections &amp; alpine vistas from Uttarakhand Tourism Archives.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowAllPhotosModal(true)}
-            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-stone-200 bg-white hover:bg-emerald-50 hover:text-[#0f3d2e] hover:border-emerald-300 text-stone-700 text-xs font-black transition cursor-pointer shadow-xs"
-          >
-            <Maximize2 size={13} />
-            <span>View All ({allGalleryPhotos.length}) HD Photos</span>
-          </button>
-        </div>
-
-        {/* 5-Photo Mosaic Grid (1 Interactive Featured Hero Left + 4 Right 2x2) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-          
-          {/* Main Large Hero Image (Left 2 columns on desktop) */}
-          <div 
-            onClick={() => setActivePhotoIdx(heroPhotoIndex)}
-            className="md:col-span-2 h-[320px] sm:h-[420px] lg:h-[460px] rounded-3xl overflow-hidden bg-stone-950 shadow-md group cursor-pointer relative"
-          >
-            <img
-              key={allGalleryPhotos[heroPhotoIndex]?.url || heroPhotoIndex}
-              src={allGalleryPhotos[heroPhotoIndex]?.url || getHimalayanFallbackImage(destination)}
-              alt={allGalleryPhotos[heroPhotoIndex]?.alt || destination.name}
-              loading="eager"
-              fetchPriority="high"
-              onError={e => handleEntityImageError(e, destination, allGalleryPhotos.map(p => p.url))}
-              className="w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ease-out animate-in fade-in duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/15 to-transparent pointer-events-none" />
-            
-            {/* Top Indicator / Slide Badge */}
-            <div className="absolute top-4 left-4 flex items-center gap-2 z-10">
-              <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/20">
-                Photo {heroPhotoIndex + 1} of {allGalleryPhotos.length}
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsAutoPlaying(prev => !prev);
-                }}
-                className="bg-black/60 backdrop-blur-md text-white hover:text-emerald-300 text-[10px] font-bold px-2 py-1 rounded-full border border-white/20 transition cursor-pointer"
-                title={isAutoPlaying ? "Pause Auto-Rotation" : "Resume Auto-Rotation"}
-              >
-                {isAutoPlaying ? "⏸ Auto-Playing" : "▶ Resume Auto"}
-              </button>
-            </div>
-
-            {/* Bottom Photo Credit & Tag */}
-            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white z-10">
-              <div className="min-w-0 pr-2">
-                <p className="text-sm sm:text-base font-black drop-shadow-md truncate">
-                  {allGalleryPhotos[heroPhotoIndex]?.alt || `${destination.name} Panoramic Vista`}
-                </p>
-                <p className="text-[11px] text-emerald-300 font-semibold drop-shadow-md flex items-center gap-1.5 mt-0.5">
-                  <Camera size={11} />
-                  <span>{allGalleryPhotos[heroPhotoIndex]?.photographer || 'Uttarakhand Tourism Archive'}</span>
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {/* Dot indicators */}
-                <div className="hidden sm:flex items-center gap-1.5 mr-1" onClick={e => e.stopPropagation()}>
-                  {allGalleryPhotos.map((_, dotIdx) => (
-                    <button
-                      key={dotIdx}
-                      type="button"
-                      onClick={() => {
-                        setHeroPhotoIndex(dotIdx);
-                        setIsAutoPlaying(false);
-                      }}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
-                        heroPhotoIndex === dotIdx 
-                          ? 'w-6 bg-[#00FF88] shadow-xs' 
-                          : 'w-2 bg-white/50 hover:bg-white'
-                      }`}
-                      aria-label={`Jump to photo ${dotIdx + 1}`}
-                    />
-                  ))}
-                </div>
-
-                <span className="bg-black/60 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full border border-white/20 flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition">
-                  <Maximize2 size={12} />
-                  <span className="hidden sm:inline">Fullscreen</span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 4 Small Photos in 2x2 Grid (Right column) */}
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-4 h-[320px] sm:h-[420px] lg:h-[460px]">
-            {allGalleryPhotos.slice(1, 5).map((photo, idx) => {
-              const actualIdx = idx + 1;
-              const isSelected = heroPhotoIndex === actualIdx;
-
-              return (
-                <div
-                  key={actualIdx}
-                  onClick={() => {
-                    setHeroPhotoIndex(actualIdx);
-                    setIsAutoPlaying(false);
-                  }}
-                  className={`h-[152px] sm:h-[202px] lg:h-[222px] rounded-2xl overflow-hidden bg-stone-900 shadow-sm group cursor-pointer relative transition-all duration-300 ${
-                    isSelected 
-                      ? 'ring-3 ring-[#00FF88] shadow-lg scale-[1.02]' 
-                      : 'hover:border-emerald-400 border border-stone-200/50'
-                  }`}
-                >
-                  <img
-                    src={photo.url || getHimalayanFallbackImage(destination)}
-                    alt={photo.alt || destination.name}
-                    loading="lazy"
-                    onError={e => handleEntityImageError(e, destination, allGalleryPhotos.map(p => p.url))}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                  />
-                  <div className={`absolute inset-0 transition-colors ${
-                    isSelected ? 'bg-emerald-950/20' : 'bg-stone-950/20 group-hover:bg-stone-950/40'
-                  }`} />
-                  
-                  {isSelected && (
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#00FF88] text-stone-950 font-black text-[9px] uppercase tracking-wider shadow-xs">
-                      Active
-                    </span>
-                  )}
-
-                  <span className="absolute bottom-2 left-2 right-2 text-[10px] text-white font-bold truncate drop-shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                    {photo.photographer}
-                  </span>
-
-                  {idx === 3 && allGalleryPhotos.length > 5 && (
-                    <div 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowAllPhotosModal(true);
-                      }}
-                      className="absolute inset-0 bg-stone-950/75 backdrop-blur-xs flex flex-col items-center justify-center text-white p-2 text-center transition-all group-hover:bg-stone-950/85"
-                    >
-                      <span className="text-xl font-black">+{allGalleryPhotos.length - 4}</span>
-                      <span className="text-[11px] font-bold text-emerald-300">More HD Photos</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-      </section>
+      <DestinationGallerySection
+        destination={destination}
+        allGalleryPhotos={allGalleryPhotos}
+        heroPhotoIndex={heroPhotoIndex}
+        setHeroPhotoIndex={setHeroPhotoIndex}
+        isAutoPlaying={isAutoPlaying}
+        setIsAutoPlaying={setIsAutoPlaying}
+        setActivePhotoIdx={setActivePhotoIdx}
+        setShowAllPhotosModal={setShowAllPhotosModal}
+      />
 
       {/* ── 6. Key Facts Grid ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 w-full">
-        <div className="bg-white rounded-3xl border border-stone-200/90 p-6 shadow-xs grid grid-cols-2 md:grid-cols-4 gap-6">
-          
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0f3d2e] flex items-center justify-center shrink-0 border border-emerald-100">
-              <MapPin size={20} />
-            </div>
-            <div>
-              <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">District &amp; State</span>
-              <p className="text-sm font-extrabold text-stone-900">{destination.district}, Uttarakhand</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0f3d2e] flex items-center justify-center shrink-0 border border-emerald-100">
-              <Calendar size={20} />
-            </div>
-            <div>
-              <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Prime Season</span>
-              <p className="text-sm font-extrabold text-stone-900">{bestTime}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#0f3d2e] flex items-center justify-center shrink-0 border border-emerald-100">
-              <Clock size={20} />
-            </div>
-            <div>
-              <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Recommended Stay</span>
-              <p className="text-sm font-extrabold text-stone-900">{durationText}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-100">
-              <Star size={20} className="fill-amber-400" />
-            </div>
-            <div>
-              <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Traveler Verdict</span>
-              <p className="text-sm font-extrabold text-stone-900">
-                {ratingVal} / 5{' '}
-                {reviewCount ? (
-                  <span className="text-xs text-stone-400 font-normal">({reviewCount.toLocaleString()})</span>
-                ) : reviews.length > 0 ? (
-                  <span className="text-xs text-stone-400 font-normal">({reviews.length})</span>
-                ) : (
-                  <span className="text-xs text-emerald-600 font-semibold">(Verified)</span>
-                )}
-              </p>
-            </div>
-          </div>
-
-        </div>
-      </section>
+      <DestinationKeyFactsGrid
+        destination={destination}
+        bestTime={bestTime}
+        durationText={durationText}
+        ratingVal={ratingVal}
+        reviewCount={reviewCount}
+        reviews={reviews}
+      />
 
       {/* ── 7. Main 2-Column Content Layout (Left 65% / Right 35%) ── */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
@@ -860,124 +664,12 @@ export default function DestinationDetails() {
 
             {/* Verified Mountain Stays Nearby */}
             {stays.length > 0 && (
-              <div id="stays" className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs">
-                <div className="flex items-center justify-between mb-5">
-                  <div>
-                    <h3 className="text-xl font-black text-stone-900 tracking-tight">
-                      Verified Mountain Stays Nearby
-                    </h3>
-                    <p className="text-xs text-stone-500">
-                      KMVN rest houses, alpine camps, and authentic homestays in {destination.district}
-                    </p>
-                  </div>
-                  <Link
-                    to="/stays"
-                    className="text-xs font-black text-[#0f3d2e] hover:underline"
-                  >
-                    View All Stays →
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {stays.slice(0, 4).map((stay, idx) => {
-                    const price = stay.price?.amount || stay.pricePerNight || '2,400';
-                    const cardImg = getCardImages(stay)[0];
-                    return (
-                      <div
-                        key={stay._id || stay.slug || idx}
-                        className="bg-stone-50/70 rounded-2xl p-3 border border-stone-200/80 flex flex-col justify-between hover:border-[#0f3d2e]/40 hover:shadow-md transition-all group"
-                      >
-                        <div>
-                          <div className="h-36 rounded-xl overflow-hidden bg-stone-200 mb-2.5 relative">
-                            <img
-                              src={cardImg}
-                              alt=""
-                              onError={(e) => handleEntityImageError(e, stay)}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                            <span className="absolute top-2 left-2 z-10 bg-[#0f3d2e]/90 text-emerald-200 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs backdrop-blur-md">
-                              🏡 KMVN / Partner
-                            </span>
-                          </div>
-                          <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#0f3d2e] transition-colors">
-                            {stay.name}
-                          </h4>
-                          <p className="text-xs text-stone-500 mt-0.5 flex items-center gap-1">
-                            <MapPin size={12} className="text-[#0f3d2e]" />
-                            <span>{stay.city || stay.district || destination.district}</span>
-                          </p>
-                        </div>
-
-                        <div className="mt-3 pt-2.5 border-t border-stone-200 flex items-center justify-between">
-                          <div>
-                            <span className="text-[9px] text-stone-400 font-black uppercase block">Official Tariff</span>
-                            <span className="text-sm font-black text-[#0f3d2e]">₹{Number(price).toLocaleString('en-IN')}<span className="text-[10px] font-normal text-stone-500"> / night</span></span>
-                          </div>
-                          <Link
-                            to={`/stays/${stay.slug}`}
-                            className="px-3 py-1.5 rounded-xl bg-[#0f3d2e] text-white text-xs font-bold hover:bg-[#165540] transition shadow-xs"
-                          >
-                            View Stay
-                          </Link>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <DestinationStaysNearby destination={destination} stays={stays} />
             )}
 
             {/* Expeditions & Adventures Around Destination */}
             {thingsToDo.length > 0 && (
-              <div id="activities" className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs">
-                <div className="flex items-center justify-between mb-5">
-                  <div>
-                    <h3 className="text-xl font-black text-stone-900 tracking-tight">
-                      Expeditions &amp; Treks Around {destination.name}
-                    </h3>
-                    <p className="text-xs text-stone-500">
-                      Curated adventures guided by certified mountaineers
-                    </p>
-                  </div>
-                  <Link
-                    to="/activities"
-                    className="text-xs font-black text-[#0f3d2e] hover:underline"
-                  >
-                    All Activities →
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {thingsToDo.slice(0, 4).map((act) => (
-                    <Link
-                      key={act._id || act.slug}
-                      to={`/activities/${act.slug}`}
-                      className="bg-stone-50/70 rounded-2xl p-3 border border-stone-200/80 flex items-center gap-3 hover:border-[#0f3d2e]/40 hover:shadow-md transition-all group"
-                    >
-                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-stone-200 shrink-0">
-                        <img
-                          src={getCardImages(act)[0]}
-                          alt={act.name}
-                          onError={(e) => handleEntityImageError(e, act)}
-                          className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <span className="text-[9px] font-black text-[#0f3d2e] bg-emerald-100 px-2 py-0.5 rounded-md uppercase">
-                          {act.category || 'Adventure'}
-                        </span>
-                        <h4 className="font-bold text-stone-900 text-xs truncate mt-1 group-hover:text-[#0f3d2e] transition-colors">
-                          {act.name}
-                        </h4>
-                        <p className="text-[11px] text-stone-500 truncate mt-0.5">
-                          📍 {act.district || destination.district}
-                        </p>
-                      </div>
-                      <ChevronRight size={16} className="text-stone-400 group-hover:text-[#0f3d2e] group-hover:translate-x-1 transition-transform" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
+              <DestinationAdventuresNearby destination={destination} thingsToDo={thingsToDo} />
             )}
 
 
@@ -1013,213 +705,34 @@ export default function DestinationDetails() {
           </div>
 
           {/* ── Right Column: Live Weather & AI Copilot ── */}
-          <div className="lg:col-span-1 space-y-6">
-            
-            {/* Live Weather Telemetry */}
-            <DestinationWeatherCard 
-              destinationName={destination.name}
-              lat={destination.latitude || destination.coordinates?.lat || destination.location?.coordinates?.[1] || 29.35}
-              lon={destination.longitude || destination.coordinates?.lng || destination.location?.coordinates?.[0] || 79.5667}
-            />
-
-            {/* AI Travel Copilot Card */}
-            <div className="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-xs relative overflow-hidden">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0f3d2e]"></span>
-                  </span>
-                  <span className="text-xs font-black text-stone-900 tracking-tight">AI Travel Copilot</span>
-                </div>
-                <span className="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
-                  Online
-                </span>
-              </div>
-
-              <h3 className="text-lg font-black text-stone-900 leading-tight mb-1">
-                Plan your {destination.name} journey
-              </h3>
-              <p className="text-xs text-stone-500 leading-relaxed mb-4">
-                Instant high-altitude itineraries, transit route planning, and verified mountain weather updates.
-              </p>
-
-              {/* Instant Prompt Chips */}
-              <div className="space-y-1.5 mb-4">
-                {[
-                  `Best 3-day itinerary for ${destination.name}`,
-                  `KMVN stays & scenic viewpoints in ${destination.name}`,
-                  `Road condition & weather pass for ${destination.name}`
-                ].map((prompt, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => navigate(`/copilot?q=${encodeURIComponent(prompt)}`)}
-                    className="w-full text-left p-2 rounded-xl bg-stone-50 hover:bg-emerald-50 text-[11px] font-bold text-stone-700 hover:text-[#0f3d2e] border border-stone-200/80 transition-colors flex items-center justify-between group cursor-pointer"
-                  >
-                    <span className="truncate">{prompt}</span>
-                    <ChevronRight size={12} className="text-stone-400 group-hover:text-[#0f3d2e] shrink-0" />
-                  </button>
-                ))}
-              </div>
-
-              {/* Copilot Input Form */}
-              <form onSubmit={handleCopilotSubmit} className="space-y-2.5">
-                <div className="relative">
-                  <input
-                    type="text"
-                    id="destination-copilot-input"
-                    name="destinationCopilotPrompt"
-                    placeholder={`Ask anything about ${destination.name}...`}
-                    value={copilotPrompt}
-                    onChange={(e) => setCopilotPrompt(e.target.value)}
-                    className="w-full bg-stone-50 border border-stone-200 rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f3d2e]/30 focus:border-[#0f3d2e] transition"
-                  />
-                  <button
-                    type="submit"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 bg-[#0f3d2e] hover:bg-[#165540] text-white rounded-lg transition-colors cursor-pointer"
-                    title="Send to Copilot"
-                  >
-                    <Send size={12} />
-                  </button>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#0f3d2e] hover:bg-[#165540] text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs transition cursor-pointer active:scale-95"
-                >
-                  <Zap size={14} className="fill-current text-emerald-300" />
-                  <span>Ask AI Copilot for {destination.name}</span>
-                </button>
-              </form>
-            </div>
-
-            {/* High-Altitude & Safety Desk */}
-            <div className="bg-stone-50 rounded-3xl p-5 border border-stone-200 space-y-3">
-              <div className="flex items-center gap-2 text-stone-900 font-black text-xs uppercase tracking-wider">
-                <Radio size={14} className="text-emerald-700 animate-pulse" />
-                <span>24/7 Mountain Safety Desk</span>
-              </div>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Emergency SDRF patrol grids &amp; BRO route clearances active along {destination.district} corridors.
-              </p>
-              <div className="pt-2 border-t border-stone-200 flex items-center justify-between text-xs">
-                <span className="font-bold text-stone-500">SDRF Helpline:</span>
-                <span className="font-black text-rose-600">112 / 1364</span>
-              </div>
-            </div>
-
-          </div>
+          <DestinationCopilotSidebar
+            destination={destination}
+            copilotPrompt={copilotPrompt}
+            setCopilotPrompt={setCopilotPrompt}
+            onSubmit={handleCopilotSubmit}
+            onNavigatePrompt={(prompt) => navigate(`/copilot?q=${encodeURIComponent(prompt)}`)}
+          />
 
         </div>
       </section>
 
       {/* ── 8. Fullscreen Lightbox Modal for Active Photo ── */}
       {activePhotoIdx !== null && (
-        <div 
-          className="fixed inset-0 bg-stone-950/95 z-50 flex flex-col items-center justify-center p-4 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={() => setActivePhotoIdx(null)}
-        >
-          <button
-            onClick={() => setActivePhotoIdx(null)}
-            className="absolute top-6 right-6 text-white hover:text-emerald-400 p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer z-50"
-            title="Close Lightbox"
-          >
-            <X size={24} />
-          </button>
-          
-          <div 
-            className="relative max-h-[85vh] max-w-[90vw] flex flex-col items-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={allGalleryPhotos[activePhotoIdx]?.url}
-              alt={allGalleryPhotos[activePhotoIdx]?.alt}
-              className="max-h-[78vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl"
-            />
-            
-            <div className="mt-3 text-center">
-              <p className="text-white font-black text-sm drop-shadow">{allGalleryPhotos[activePhotoIdx]?.alt}</p>
-              <p className="text-emerald-300 text-xs font-semibold drop-shadow">{allGalleryPhotos[activePhotoIdx]?.photographer}</p>
-            </div>
-          </div>
-
-          {/* Navigation Controls */}
-          <div 
-            className="flex items-center gap-6 mt-4 text-white z-50"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setActivePhotoIdx((prev) => (prev > 0 ? prev - 1 : allGalleryPhotos.length - 1))}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
-              title="Previous Photo"
-            >
-              <ChevronLeft size={22} />
-            </button>
-            <span className="text-xs font-mono font-bold">
-              {activePhotoIdx + 1} / {allGalleryPhotos.length}
-            </span>
-            <button
-              onClick={() => setActivePhotoIdx((prev) => (prev < allGalleryPhotos.length - 1 ? prev + 1 : 0))}
-              className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
-              title="Next Photo"
-            >
-              <ChevronRight size={22} />
-            </button>
-          </div>
-        </div>
+        <DestinationLightboxModal
+          allGalleryPhotos={allGalleryPhotos}
+          activePhotoIdx={activePhotoIdx}
+          setActivePhotoIdx={setActivePhotoIdx}
+        />
       )}
 
       {/* ── 9. View All Photos Modal Drawer (Himalayan Visual Gallery) ── */}
       {showAllPhotosModal && (
-        <div className="fixed inset-0 bg-stone-950/80 z-50 flex items-center justify-center p-4 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-stone-200">
-            
-            {/* Modal Header */}
-            <div className="p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50">
-              <div>
-                <h3 className="text-lg font-black text-stone-900">
-                  {destination.name} — Curated Photo Gallery ({allGalleryPhotos.length})
-                </h3>
-                <p className="text-xs text-stone-500 font-medium">
-                  Verified high-definition mountain photography from Uttarakhand Tourism Archive
-                </p>
-              </div>
-              <button
-                onClick={() => setShowAllPhotosModal(false)}
-                className="p-2 rounded-full hover:bg-stone-200 text-stone-600 transition cursor-pointer"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Modal Photos Grid */}
-            <div className="p-5 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-              {allGalleryPhotos.map((photo, i) => (
-                <div
-                  key={i}
-                  onClick={() => {
-                    setActivePhotoIdx(i);
-                    setShowAllPhotosModal(false);
-                  }}
-                  className="group relative h-40 rounded-2xl overflow-hidden bg-stone-100 cursor-pointer shadow-2xs border border-stone-200"
-                >
-                  <img
-                    src={photo.url}
-                    alt={photo.alt}
-                    onError={e => handleEntityImageError(e, destination)}
-                    className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-stone-950/20 group-hover:bg-stone-950/50 transition-colors" />
-                  <div className="absolute bottom-1.5 left-1.5 right-1.5 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                    <p className="text-[10px] font-bold truncate drop-shadow">{photo.photographer}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-          </div>
-        </div>
+        <AllPhotosModal
+          destination={destination}
+          allGalleryPhotos={allGalleryPhotos}
+          setActivePhotoIdx={setActivePhotoIdx}
+          onClose={() => setShowAllPhotosModal(false)}
+        />
       )}
 
       {/* ── 10. Verified Traveler Feedback & Web3 Reviews Section ── */}
