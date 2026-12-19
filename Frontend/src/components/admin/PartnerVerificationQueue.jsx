@@ -1,16 +1,13 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
   AlertTriangle, 
   CheckCircle, 
   XCircle, 
-  Clock, 
   MapPin, 
   Eye, 
   RefreshCw,
-  FileText,
   Building,
-  User,
   History
 } from 'lucide-react';
 import { 
@@ -18,9 +15,10 @@ import {
   getListingForAdmin, 
   verifyListingAdmin, 
   rejectListingAdmin,
-  activateListingAdmin,
   getVerificationLogsAdmin 
-} from '../../api/partnerApi';
+} from '../../api/adminApi';
+import Thumbnail from './Thumbnail';
+import { getImageUrl } from '../../utils/imageUtils';
 
 export default function PartnerVerificationQueue() {
   const [pendingListings, setPendingListings] = useState([]);
@@ -69,7 +67,7 @@ export default function PartnerVerificationQueue() {
         setSelectedListing(res.data.listing);
         setInspectModalOpen(true);
       }
-    } catch (err) {
+    } catch {
       alert('Failed to load listing details');
     }
   };
@@ -89,7 +87,7 @@ export default function PartnerVerificationQueue() {
       } else {
         alert(res.message || 'Verification failed');
       }
-    } catch (err) {
+    } catch {
       alert('Error verifying listing');
     } finally {
       setIsProcessing(false);
@@ -119,29 +117,8 @@ export default function PartnerVerificationQueue() {
       } else {
         alert(res.message || 'Rejection failed');
       }
-    } catch (err) {
+    } catch {
       alert('Error rejecting listing');
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleActivate = async (id) => {
-    if (!window.confirm('Force-activate this listing for the public marketplace? (Skips on-chain attestation)')) {
-      return;
-    }
-    setIsProcessing(true);
-    try {
-      const res = await activateListingAdmin(id, 'Manually activated by platform admin.');
-      if (res.success) {
-        setStatusMessage({ type: 'success', text: 'Listing force-activated and is now live on the public marketplace.' });
-        setInspectModalOpen(false);
-        loadData();
-      } else {
-        alert(res.message || 'Activation failed');
-      }
-    } catch (err) {
-      alert('Error activating listing');
     } finally {
       setIsProcessing(false);
     }
@@ -149,7 +126,7 @@ export default function PartnerVerificationQueue() {
 
   return (
     <div className="bg-white rounded-3xl p-6 border border-border-light shadow-sm">
-      {/* â”€â”€ Tab Switcher & Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Tab Switcher & Header ─────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-5 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -198,11 +175,11 @@ export default function PartnerVerificationQueue() {
 
       {statusMessage && (
         <div className="mb-4 p-3 rounded-xl text-xs font-bold bg-green-50 text-forest-green border border-green-200">
-          âœ“ {statusMessage.text}
+          ✓ {statusMessage.text}
         </div>
       )}
 
-      {/* â”€â”€ Tab 1: Pending Queue â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Tab 1: Pending Queue ──────────────────────────── */}
       {activeTab === 'queue' && (
         <div>
           {loading ? (
@@ -218,6 +195,7 @@ export default function PartnerVerificationQueue() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-border-light text-muted-text uppercase tracking-wider text-[10px]">
+                    <th className="pb-3 font-bold">Photo</th>
                     <th className="pb-3 font-bold">Listing Title & Type</th>
                     <th className="pb-3 font-bold">Partner / Business</th>
                     <th className="pb-3 font-bold">Location</th>
@@ -229,6 +207,9 @@ export default function PartnerVerificationQueue() {
                 <tbody className="divide-y divide-gray-100">
                   {pendingListings.map((listing) => (
                     <tr key={listing._id} className="hover:bg-[#faf9f6] transition-colors">
+                      <td className="py-3.5 pr-3">
+                        <Thumbnail image={listing.images?.[0]} size="sm" alt={listing.title} />
+                      </td>
                       <td className="py-3.5">
                         <div className="font-bold text-text-dark text-xs">{listing.title}</div>
                         <span className="text-[10px] font-semibold text-forest-green bg-forest-green/10 px-2 py-0.5 rounded-full inline-block mt-0.5">
@@ -252,7 +233,7 @@ export default function PartnerVerificationQueue() {
                       </td>
                       <td className="py-3.5">
                         <div className="font-mono font-bold text-text-dark">
-                          â‚¹{listing.pricing?.amount} / {listing.pricing?.unit}
+                          ₹{listing.pricing?.amount} / {listing.pricing?.unit}
                         </div>
                         <span className="text-[9px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
                           {listing.pricing?.provenance || 'PARTNER_CLAIMED'}
@@ -269,23 +250,13 @@ export default function PartnerVerificationQueue() {
                           >
                             <Eye size={12} /> Inspect
                           </button>
-                          {listing.status === 'VERIFIED' ? (
-                            <button
-                              onClick={() => handleActivate(listing._id)}
-                              disabled={isProcessing}
-                              className="px-2.5 py-1 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-lg flex items-center gap-1 shadow-sm transition-all"
-                            >
-                              <CheckCircle size={12} /> Force Activate
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleApprove(listing._id)}
-                              disabled={isProcessing}
-                              className="px-2.5 py-1 text-xs font-bold text-white bg-forest-green hover:bg-forest-green/90 rounded-lg flex items-center gap-1 shadow-2xs transition-all"
-                            >
-                              <CheckCircle size={12} /> Approve
-                            </button>
-                          )}
+                          <button
+                            onClick={() => handleApprove(listing._id)}
+                            disabled={isProcessing}
+                            className="px-2.5 py-1 text-xs font-bold text-white bg-forest-green hover:bg-forest-green/90 rounded-lg flex items-center gap-1 shadow-2xs transition-all"
+                          >
+                            <CheckCircle size={12} /> Approve
+                          </button>
                           <button
                             onClick={() => handleOpenReject(listing)}
                             disabled={isProcessing}
@@ -304,7 +275,7 @@ export default function PartnerVerificationQueue() {
         </div>
       )}
 
-      {/* â”€â”€ Tab 2: Audit Logs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Tab 2: Audit Logs ─────────────────────────────── */}
       {activeTab === 'logs' && (
         <div className="space-y-3">
           {auditLogs.length === 0 ? (
@@ -321,7 +292,7 @@ export default function PartnerVerificationQueue() {
                         {log.action}
                       </span>
                       <span className="font-bold text-text-dark">
-                        {log.previousStatus} âž” {log.newStatus}
+                        {log.previousStatus} ➔ {log.newStatus}
                       </span>
                       <span className="text-[10px] text-muted-text">
                         (v{log.verificationVersion || 1})
@@ -331,7 +302,7 @@ export default function PartnerVerificationQueue() {
                       Reason: "{log.reason || 'None stated'}"
                     </p>
                     <span className="text-[10px] text-muted-text/80 mt-0.5 block">
-                      Admin: {log.admin?.name || log.admin?.email || 'Platform Admin'} â€¢ {new Date(log.timestamp).toLocaleString()}
+                      Admin: {log.admin?.name || log.admin?.email || 'Platform Admin'} • {new Date(log.timestamp).toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -341,7 +312,7 @@ export default function PartnerVerificationQueue() {
         </div>
       )}
 
-      {/* â”€â”€ Inspect Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Inspect Modal ─────────────────────────────────── */}
       {inspectModalOpen && selectedListing && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl border border-border-light">
@@ -356,7 +327,7 @@ export default function PartnerVerificationQueue() {
                 onClick={() => setInspectModalOpen(false)}
                 className="text-muted-text hover:text-text-dark p-1"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -369,7 +340,7 @@ export default function PartnerVerificationQueue() {
                 <div>
                   <span className="text-muted-text block text-[10px]">Claimed Tariff</span>
                   <span className="font-bold text-forest-green font-mono">
-                    â‚¹{selectedListing.pricing?.amount} / {selectedListing.pricing?.unit}
+                    ₹{selectedListing.pricing?.amount} / {selectedListing.pricing?.unit}
                   </span>
                 </div>
                 <div>
@@ -381,6 +352,22 @@ export default function PartnerVerificationQueue() {
                   <span className="font-mono text-text-dark">{selectedListing.partner?.credentialReference || 'None Provided'}</span>
                 </div>
               </div>
+
+              {selectedListing.images?.length > 0 && (
+                <div>
+                  <h4 className="font-bold text-text-dark mb-1 uppercase tracking-wider text-[10px]">Photos</h4>
+                  <div className="grid grid-cols-3 gap-2">
+                    {selectedListing.images.map((img, i) => (
+                      <img
+                        key={i}
+                        src={getImageUrl(img)}
+                        alt={img.alt || `Photo ${i + 1}`}
+                        className="w-full aspect-square object-cover rounded-xl border border-border-light bg-beige"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <h4 className="font-bold text-text-dark mb-1 uppercase tracking-wider text-[10px]">Description</h4>
@@ -411,29 +398,19 @@ export default function PartnerVerificationQueue() {
               >
                 Reject with Feedback
               </button>
-              {selectedListing.status === 'VERIFIED' ? (
-                <button
-                  onClick={() => handleActivate(selectedListing._id)}
-                  disabled={isProcessing}
-                  className="px-5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl flex items-center gap-1.5 shadow-sm"
-                >
-                  <CheckCircle size={14} /> Force Activate (Live)
-                </button>
-              ) : (
-                <button
-                  onClick={() => handleApprove(selectedListing._id)}
-                  disabled={isProcessing}
-                  className="btn-primary text-xs py-2 px-5 rounded-xl flex items-center gap-1.5"
-                >
-                  <CheckCircle size={14} /> Approve & Activate
-                </button>
-              )}
+              <button
+                onClick={() => handleApprove(selectedListing._id)}
+                disabled={isProcessing}
+                className="btn-primary text-xs py-2 px-5 rounded-xl flex items-center gap-1.5"
+              >
+                <CheckCircle size={14} /> Approve & Activate
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* â”€â”€ Rejection Reason Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Rejection Reason Modal ────────────────────────── */}
       {rejectModalOpen && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-red-200">

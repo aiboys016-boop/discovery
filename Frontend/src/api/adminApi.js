@@ -96,3 +96,44 @@ export const deleteAdminImage = async (publicId) => {
   return response.data;
 };
 
+// Partners & Verification Queue
+export const getAllPartners = async () => {
+  const response = await api.get('/admin/partners');
+  return response.data;
+};
+
+export const getPendingListingsAdmin = async () => {
+  const response = await api.get('/admin/listings/pending');
+  return response.data;
+};
+
+export const getListingForAdmin = async (id) => {
+  const response = await api.get(`/admin/listings/${id}`);
+  return response.data;
+};
+
+export const verifyListingAdmin = async (id, notes = '') => {
+  const response = await api.post(`/admin/listings/${id}/verify`, { notes });
+  return response.data;
+};
+
+export const rejectListingAdmin = async (id, reason) => {
+  const response = await api.post(`/admin/listings/${id}/reject`, { reason });
+  return response.data;
+};
+
+export const suspendListingAdmin = async (id, reason) => {
+  const response = await api.post(`/admin/listings/${id}/suspend`, { reason });
+  return response.data;
+};
+
+export const revokeListingAdmin = async (id, reason) => {
+  const response = await api.post(`/admin/listings/${id}/revoke`, { reason });
+  return response.data;
+};
+
+export const getVerificationLogsAdmin = async () => {
+  const response = await api.get('/admin/verification-logs');
+  return response.data;
+};
+

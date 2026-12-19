@@ -22,6 +22,7 @@ dist/
 build/
 out/
 .next/
+.wrangler/
 *.tsbuildinfo
 .eslintcache
 .gradle/

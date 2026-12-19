@@ -25,6 +25,11 @@ import { LocationProvider } from './context/LocationContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProfilePage from './pages/ProfilePage';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminBookings from './pages/AdminBookings';
+import AdminPartners from './pages/AdminPartners';
+import AdminReviews from './pages/AdminReviews';
+import AdminVerification from './pages/AdminVerification';
+import AdminUsers from './pages/AdminUsers';
 import AdminManagement from './pages/AdminManagement';
 import VerificationProofPage from './pages/VerificationProofPage';
 import PartnerDashboardPage from './pages/partner/PartnerDashboardPage';
@@ -130,6 +135,31 @@ function App() {
               <Route path="/admin" element={
                 <ProtectedRoute adminOnly={true}>
                   <AdminDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/bookings" element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminBookings />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/reviews" element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminReviews />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/partners" element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminPartners />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/verification" element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminVerification />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/users" element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminUsers />
                 </ProtectedRoute>
               } />
               <Route path="/admin/:type" element={
