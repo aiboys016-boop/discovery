@@ -86,7 +86,8 @@ export default function InteractiveStayCard({ stay, index, isFav, onToggleFav, o
             src={images[photoIndex] || images[0]}
             alt={stay.name}
             onError={(e) => {
-              e.currentTarget.src = fallbackSet[0];
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = cardImages[0] || getAssetUrl('/assets/stay-1.jpg');
             }}
             className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
           />
