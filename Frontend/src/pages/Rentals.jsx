@@ -7,6 +7,7 @@ import Pagination from '../components/common/Pagination';
 import RentalSearchCard from '../components/rentals/RentalSearchCard';
 import RentalFiltersSidebar from '../components/rentals/RentalFiltersSidebar';
 import RentalDetailModal from '../components/rentals/RentalDetailModal';
+import IntercityTaxiSection from '../components/rentals/IntercityTaxiSection';
 import { useRentals } from '../hooks/useRentals';
 import { 
   Filter, 
@@ -14,6 +15,9 @@ import {
   MapPin, 
   X, 
   Car, 
+  Bike,
+  Navigation,
+  Clock,
   ShieldCheck, 
   RotateCcw,
   Sparkles,
@@ -40,6 +44,11 @@ export default function Rentals() {
   const endParam = searchParams.get('endDate') || searchParams.get('end');
 
   const { rentals, loading, error, refetch } = useRentals();
+
+  // 2-Mode Architecture: 'self-drive' (4-5h / Daily) vs 'taxi' (Point-to-Point Intercity / Max)
+  const modeParam = searchParams.get('mode');
+  const [rentalMode, setRentalMode] = useState(modeParam === 'taxi' ? 'taxi' : 'self-drive');
+  const [durationPreset, setDurationPreset] = useState('4-5 hrs');
 
   // Search & Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -305,49 +314,119 @@ export default function Rentals() {
       <Navbar />
 
       <main className="flex-grow flex flex-col">
-        {/* ── 1. Compact Header Section (Replaces the huge promotional hero) ── */}
+        {/* ── 1. Compact Header Section with 2-Mode Switcher ── */}
         <section className="bg-gradient-to-b from-stone-100/90 to-[#fdfbf7] pt-8 pb-6 px-4 sm:px-6 lg:px-8 border-b border-stone-200/60">
           <div className="max-w-7xl mx-auto w-full">
-            <div className="text-center sm:text-left mb-6">
-              <span className="text-xs font-black tracking-widest uppercase text-emerald-800 bg-emerald-100/80 px-3 py-1 rounded-full border border-emerald-300/50 inline-block mb-2">
-                Himalayan Vehicle Fleet Marketplace
-              </span>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
-                Rent a vehicle for your Uttarakhand journey
-              </h1>
-              <p className="text-xs sm:text-sm text-stone-600 mt-1.5 max-w-2xl">
-                Cars, 4x4 SUVs, touring bikes and local scooters from verified rental partners near your destination.
-              </p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+              <div className="text-center md:text-left">
+                <span className="text-xs font-black tracking-widest uppercase text-emerald-800 bg-emerald-100/80 px-3 py-1 rounded-full border border-emerald-300/50 inline-block mb-2">
+                  Uttarakhand Mobility Hub
+                </span>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
+                  {rentalMode === 'self-drive'
+                    ? 'Self-Drive Bikes, Scooters & Cars'
+                    : 'Intercity Taxi, Cab & Hill Max'}
+                </h1>
+                <p className="text-xs sm:text-sm text-stone-600 mt-1.5 max-w-2xl">
+                  {rentalMode === 'self-drive'
+                    ? 'Quick 4–5 hour local rides or full-day self-drive rentals from verified city hubs.'
+                    : 'Point-to-point cabs & shared Max from Delhi, Haldwani, or Rishikesh with experienced hill drivers.'}
+                </p>
+              </div>
+
+              {/* 2-Tab Mode Switcher */}
+              <div className="inline-flex bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-xs self-center md:self-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setRentalMode('self-drive')}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    rentalMode === 'self-drive'
+                      ? 'bg-[#0f3d2e] text-white shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <Bike size={15} />
+                  <span>Self-Drive &amp; Bikes</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRentalMode('taxi')}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    rentalMode === 'taxi'
+                      ? 'bg-[#0f3d2e] text-white shadow-sm'
+                      : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  <Navigation size={15} />
+                  <span>Intercity Taxi &amp; Max</span>
+                </button>
+              </div>
             </div>
 
-            {/* ── 2. Primary Focal Point Search Card ── */}
-            <RentalSearchCard 
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              selectedCity={selectedCity}
-              onCityChange={setSelectedCity}
-              cities={cities}
-              cityCounts={cityCounts}
-              selectedCategory={selectedCategory}
-              onCategoryChange={setSelectedCategory}
-              startDate={startDate}
-              onStartDateChange={setStartDate}
-              endDate={endDate}
-              onEndDateChange={setEndDate}
-              seats={seats}
-              onSeatsChange={setSeats}
-              userLocation={userLocation}
-              onDetectLocation={handleDetectLocation}
-              isDetectingLocation={isDetectingLocation}
-              onSearchSubmit={() => {
-                const el = document.getElementById('marketplace-results');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-            />
+            {/* ── 2. Mode-Specific Search Bar ── */}
+            {rentalMode === 'self-drive' ? (
+              <div className="space-y-3">
+                {/* Quick Duration Pills for 4-5 hr vs Daily local rides */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-600 mr-1">
+                    <Clock size={13} className="text-emerald-700" />
+                    Duration:
+                  </span>
+                  {[
+                    { id: '4-5 hrs', label: '4–5 Hours (Local)' },
+                    { id: 'full-day', label: 'Full Day (24h)' },
+                    { id: 'multi-day', label: 'Multi-Day Trip' }
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDurationPreset(opt.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                        durationPreset === opt.id
+                          ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
+                          : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <RentalSearchCard 
+                  searchQuery={searchQuery}
+                  onSearchQueryChange={setSearchQuery}
+                  selectedCity={selectedCity}
+                  onCityChange={setSelectedCity}
+                  cities={cities}
+                  cityCounts={cityCounts}
+                  selectedCategory={selectedCategory}
+                  onCategoryChange={setSelectedCategory}
+                  startDate={startDate}
+                  onStartDateChange={setStartDate}
+                  endDate={endDate}
+                  onEndDateChange={setEndDate}
+                  seats={seats}
+                  onSeatsChange={setSeats}
+                  userLocation={userLocation}
+                  onDetectLocation={handleDetectLocation}
+                  isDetectingLocation={isDetectingLocation}
+                  onSearchSubmit={() => {
+                    const el = document.getElementById('marketplace-results');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                />
+              </div>
+            ) : (
+              <IntercityTaxiSection
+                rentals={rentals}
+                onSelectRental={(r) => setSelectedRentalForDetail(r)}
+              />
+            )}
           </div>
         </section>
 
-        {/* ── 3. Marketplace Body Layout (Filters Left, Results Right) ── */}
+        {/* ── 3. Marketplace Body Layout (Self-Drive Filters Left, Results Right) ── */}
+        {rentalMode === 'self-drive' && (
         <section id="marketplace-results" className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full flex-grow">
           
           {/* Mobile Filter & Sort Bar (< 1024px) */}
@@ -598,6 +677,7 @@ export default function Rentals() {
             </div>
           </div>
         </section>
+        )}
       </main>
 
       {/* ── Quick Detail Modal (Section 26) ── */}

@@ -422,27 +422,11 @@ export default function Sidebar() {
                   ))}
                 </div>
               ) : (
-                spiritualData.map((group) => (
-                  <div key={group.id} className="p-3 rounded-xl bg-slate-900/50 border border-slate-800/80">
-                    <h4 className="text-xs font-bold text-amber-400 m-0 mb-1">{group.name}</h4>
-                    <p className="text-[11px] text-slate-400 mb-2 leading-relaxed">{group.description}</p>
-                    <div className="space-y-1.5">
-                      {group.sites.map((site, i) => (
-                        <div
-                          key={i}
-                          onClick={() => {
-                            if (site.coordinates) {
-                              useMapStore.getState().setMapCenter(site.coordinates, 11);
-                            }
-                          }}
-                          className="p-1.5 px-2 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer flex items-center justify-between text-xs"
-                        >
-                          <span className="font-medium text-slate-200">{site.name}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))
+                <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800/80 text-center">
+                  <p className="text-xs text-slate-400 m-0">
+                    Sacred &amp; heritage circuits are loading from the live directory.
+                  </p>
+                </div>
               )}
             </div>
           )}

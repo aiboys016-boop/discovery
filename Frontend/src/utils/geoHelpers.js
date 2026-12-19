@@ -122,25 +122,7 @@ export function setStoredUserLocation(locationData) {
  * Reverse geocodes latitude and longitude into a clean, human-friendly city/state name.
  */
 export async function reverseGeocodeCoords(lat, lng) {
-  // 1. Primary: OpenStreetMap Nominatim with high locality granularity
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
-      { headers: { 'Accept-Language': 'en' }, signal: AbortSignal.timeout(4500) }
-    );
-    if (res.ok) {
-      const data = await res.json();
-      const address = data.address || {};
-      const city = address.city || address.town || address.village || address.suburb || address.county || address.state_district;
-      const state = address.state;
-      if (city && state) return `${city}, ${state}`;
-      if (city) return city;
-    }
-  } catch {
-    // Attempt fallback
-  }
-
-  // 2. Secondary: Fast client-side BigDataCloud reverse geocode API (CORS friendly, no key required)
+  // 1. Primary: Fast CORS-friendly BigDataCloud reverse geocode (no rate-limit hang)
   try {
     const res = await fetch(
       `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`,
@@ -156,6 +138,24 @@ export async function reverseGeocodeCoords(lat, lng) {
       if (city || state) {
         return city || state;
       }
+    }
+  } catch {
+    // Attempt Nominatim fallback
+  }
+
+  // 2. Secondary: OpenStreetMap Nominatim
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+      { headers: { 'Accept-Language': 'en' }, signal: AbortSignal.timeout(4500) }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const address = data.address || {};
+      const city = address.city || address.town || address.village || address.suburb || address.county || address.state_district;
+      const state = address.state;
+      if (city && state) return `${city}, ${state}`;
+      if (city) return city;
     }
   } catch {
     // Fall through

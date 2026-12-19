@@ -90,12 +90,10 @@ export default function Navbar() {
     : '/my-trip';
 
   const navLinks = [
-    { label: 'Explore', path: '/explore', icon: Compass, isExplore: true },
-    { label: 'Trip Planner', path: '/trip-planner', icon: Route },
-    { label: 'Stays & Hotels', path: '/stays', icon: Bed },
-    { label: 'Rentals', path: '/rentals', icon: Car },
-    { label: 'Map', path: '/map', icon: Map },
-    { label: 'Web3 & Tech', path: '/innovations', icon: ShieldCheck, badge: 'Web3' },
+    { label: t('nav_explore') || 'Explore', path: '/explore', icon: Compass, isExplore: true },
+    { label: t('nav_planner') || 'Trip Planner', path: '/trip-planner', icon: Route },
+    { label: t('nav_stays') || 'Stays', path: '/stays', icon: Bed },
+    { label: t('nav_rentals') || 'Rentals', path: '/rentals', icon: Car },
   ];
 
   const handleNavClick = (link, e) => {
@@ -127,14 +125,14 @@ export default function Navbar() {
           : 'bg-white/95 border-b border-stone-200/90 shadow-sm text-stone-900'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-18 lg:h-20 gap-3">
+          <div className="flex items-center justify-between h-14 sm:h-16 gap-3">
 
             {/* ── 1. Logo - NEVER squish ─────────────────────────────────── */}
-            <Link to="/" className="shrink-0 flex items-center gap-2.5 sm:gap-3 group">
+            <Link to="/" className="shrink-0 flex items-center gap-2 group">
               <img
                 src="/logo.png"
                 alt="Discovery Uttarakhand"
-                className={`w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11 object-contain rounded-2xl shadow-xs group-hover:scale-105 transition-transform duration-300 shrink-0 ${
+                className={`w-8 h-8 sm:w-9 sm:h-9 object-contain rounded-xl shadow-xs group-hover:scale-105 transition-transform duration-300 shrink-0 ${
                   isDark ? 'border border-emerald-500/30 bg-[#06140c]' : 'border border-emerald-900/15 bg-white'
                 }`}
               />
@@ -408,7 +406,7 @@ export default function Navbar() {
                     <span className="font-black text-base text-[#0f3d2e] leading-tight">Discovery Uttarakhand</span>
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   </div>
-                  <span className="text-[11px] font-semibold text-stone-500 block">AI &amp; Web3 Himalayan Portal</span>
+                  <span className="text-[11px] font-semibold text-stone-500 block">Himalayan Travel &amp; Safety Portal</span>
                 </div>
               </div>
 
@@ -475,20 +473,6 @@ export default function Navbar() {
                     <div>
                       <div className="font-bold text-xs text-stone-900 leading-tight">Explore</div>
                       <div className="text-[10px] text-stone-500 font-medium">106+ Curated Places</div>
-                    </div>
-                  </Link>
-
-                  <Link
-                    to="/map"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="p-3 bg-white rounded-2xl border border-stone-200/80 shadow-xs hover:border-blue-500/50 transition-all flex flex-col gap-1.5 group"
-                  >
-                    <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <Map size={18} strokeWidth={2.2} />
-                    </div>
-                    <div>
-                      <div className="font-bold text-xs text-stone-900 leading-tight">Live Map</div>
-                      <div className="text-[10px] text-stone-500 font-medium">3D GPS &amp; Corridors</div>
                     </div>
                   </Link>
 
@@ -596,40 +580,23 @@ export default function Navbar() {
                 </Link>
               </div>
 
-              {/* Critical Safety & Web3 Section */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link
-                  to="/rescue-ops"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-3 bg-rose-50/80 border border-rose-200/90 rounded-2xl flex flex-col gap-1 shadow-xs hover:border-rose-400 transition group"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
-                      <PhoneCall size={14} />
-                    </div>
-                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              {/* Critical Safety Section */}
+              <Link
+                to="/rescue-ops"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-3 bg-rose-50/80 border border-rose-200/90 rounded-2xl flex items-center justify-between gap-3 shadow-xs hover:border-rose-400 transition group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <PhoneCall size={15} />
                   </div>
-                  <div className="font-extrabold text-xs text-rose-900 mt-1">🚨 Rescue Ops &amp; SOS</div>
-                  <div className="text-[10px] text-rose-700 font-medium">SDRF Emergency Grid</div>
-                </Link>
-
-                <Link
-                  to="/innovations"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-3 bg-emerald-50/80 border border-emerald-200/90 rounded-2xl flex flex-col gap-1 shadow-xs hover:border-emerald-400 transition group"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                      <ShieldCheck size={14} />
-                    </div>
-                    <span className="text-[9px] font-bold text-emerald-800 bg-white px-1.5 py-0.5 rounded-full border border-emerald-200">
-                      Web3
-                    </span>
+                  <div>
+                    <div className="font-extrabold text-xs text-rose-900">Rescue Ops &amp; SOS</div>
+                    <div className="text-[10px] text-rose-700 font-medium">SDRF Emergency Grid</div>
                   </div>
-                  <div className="font-extrabold text-xs text-emerald-950 mt-1">🛡️ Web3 Verification</div>
-                  <div className="text-[10px] text-emerald-800 font-medium">Proof-of-Trek &amp; Escrow</div>
-                </Link>
-              </div>
+                </div>
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
+              </Link>
 
               {/* User Profile / Auth Card in Drawer */}
               <div className="bg-white rounded-2xl p-3 border border-stone-200/80 shadow-xs flex items-center justify-between">

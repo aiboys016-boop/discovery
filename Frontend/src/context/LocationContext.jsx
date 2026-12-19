@@ -62,59 +62,69 @@ export function LocationProvider({ children }) {
     setErrorMsg(null);
 
     return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const accuracy = Math.round(pos.coords.accuracy || 0);
+      const attempt = (highAccuracy) => {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const accuracy = Math.round(pos.coords.accuracy || 0);
 
-          let locationName = 'Current Location';
-          try {
-            locationName = await reverseGeocodeCoords(lat, lng);
-          } catch (e) {
-            console.warn('[LocationContext] Reverse geocode fallback:', e);
+            let locationName = 'Current Location';
+            try {
+              locationName = await reverseGeocodeCoords(lat, lng);
+            } catch (e) {
+              console.warn('[LocationContext] Reverse geocode fallback:', e);
+            }
+
+            const cityName = locationName.split(',')[0].trim();
+            const locationObj = {
+              city: cityName || 'Detected Location',
+              formatted: locationName,
+              detectedName: locationName,
+              coordinates: [lat, lng],
+              accuracy,
+              isGps: true,
+              updatedAt: Date.now()
+            };
+
+            setLocation(locationObj);
+            setStoredUserLocation(locationObj);
+            setPermissionState('granted');
+            setIsDetecting(false);
+            setErrorMsg(null);
+
+            resolve({ success: true, location: locationObj });
+          },
+          (err) => {
+            // Retry once with Wi-Fi / network accuracy on timeout or unavailable GPS (common on laptops)
+            if (highAccuracy && (err.code === 2 || err.code === 3)) {
+              attempt(false);
+              return;
+            }
+
+            setIsDetecting(false);
+            let userMsg = 'Unable to fetch your location. Select a city manually.';
+            if (err.code === 1) {
+              setPermissionState('denied');
+              userMsg = 'Location permission denied. Allow location access or choose a city manually.';
+            } else if (err.code === 2) {
+              userMsg = 'Location unavailable right now. Please choose your city manually.';
+            } else if (err.code === 3) {
+              userMsg = 'Location request timed out. Please choose your city manually.';
+            }
+
+            if (!options.silent) setErrorMsg(userMsg);
+            resolve({ success: false, error: userMsg, code: err.code });
+          },
+          {
+            enableHighAccuracy: highAccuracy,
+            timeout: highAccuracy ? 6000 : 10000,
+            maximumAge: highAccuracy ? 0 : 300000
           }
+        );
+      };
 
-          const cityName = locationName.split(',')[0].trim();
-          const locationObj = {
-            city: cityName || 'Detected Location',
-            formatted: locationName,
-            detectedName: locationName,
-            coordinates: [lat, lng],
-            accuracy,
-            isGps: true,
-            updatedAt: Date.now()
-          };
-
-          setLocation(locationObj);
-          setStoredUserLocation(locationObj);
-          setPermissionState('granted');
-          setIsDetecting(false);
-          setErrorMsg(null);
-
-          resolve({ success: true, location: locationObj });
-        },
-        (err) => {
-          setIsDetecting(false);
-          let userMsg = 'Unable to fetch your location.';
-          if (err.code === 1) {
-            setPermissionState('denied');
-            userMsg = 'Location access was denied. Please allow location permissions in your browser bar.';
-          } else if (err.code === 2) {
-            userMsg = 'Position unavailable. Please check your network or GPS signal.';
-          } else if (err.code === 3) {
-            userMsg = 'Location request timed out. Retrying...';
-          }
-
-          if (!options.silent) setErrorMsg(userMsg);
-          resolve({ success: false, error: userMsg, code: err.code });
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        }
-      );
+      attempt(true);
     });
   }, []);
 

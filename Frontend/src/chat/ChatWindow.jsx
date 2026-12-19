@@ -5,9 +5,9 @@ import MessageRenderer from './MessageRenderer';
 import AgentThinking from './AgentThinking';
 import SuggestedActions from './SuggestedActions';
 import ChatInput from './ChatInput';
-import VoiceControls from './VoiceControls';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE = RAW_API_BASE.replace(/\/api\/?$/, '');
 
 export default function ChatWindow({ isOpen, onClose }) {
   const messagesEndRef = useRef(null);
@@ -87,18 +87,14 @@ export default function ChatWindow({ isOpen, onClose }) {
     handleSend(text);
   };
 
-  const openVoice = () => {
-    window.dispatchEvent(new CustomEvent('open-voice-call'));
-  };
-
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full sm:max-w-md bg-stone-900 border border-stone-800 sm:rounded-3xl shadow-2xl flex flex-col text-white h-[92dvh] sm:h-[75vh] sm:max-h-[680px] overflow-hidden">
+    <div className="fixed bottom-0 right-0 sm:bottom-5 sm:right-5 z-50 w-full sm:w-[390px] p-0 sm:p-0 animate-in fade-in slide-in-from-bottom-4 duration-200">
+      <div className="relative w-full bg-stone-900 border border-stone-800 sm:rounded-2xl shadow-2xl flex flex-col text-white h-[88dvh] sm:h-[580px] sm:max-h-[78vh] overflow-hidden">
 
         {/* Header */}
-        <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-stone-800 bg-stone-950/80">
+        <div className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b border-stone-800 bg-stone-950/90">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center">
               <MessageSquare size={14} className="text-emerald-400" />
@@ -106,8 +102,8 @@ export default function ChatWindow({ isOpen, onClose }) {
             <div>
               <h3 className="font-bold text-sm tracking-tight text-white">Devbhoomi AI</h3>
               <p className="text-[10px] text-stone-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Text · Voice · Fully Bilingual
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Travel Assistant · Hindi &amp; English
               </p>
             </div>
           </div>
@@ -163,11 +159,8 @@ export default function ChatWindow({ isOpen, onClose }) {
         {/* Suggested Actions (only when empty) */}
         <SuggestedActions onSelect={handleQuickPrompt} />
 
-        {/* Voice switcher */}
-        <VoiceControls onOpenVoice={openVoice} />
-
         {/* Input */}
-        <ChatInput onSend={handleSend} onVoice={openVoice} />
+        <ChatInput onSend={handleSend} />
       </div>
     </div>
   );

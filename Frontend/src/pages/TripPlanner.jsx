@@ -260,6 +260,10 @@ export default function TripPlanner() {
     const streamMsg = { id: streamId, role: 'assistant', content: '', isStreaming: true };
     setMessages(prev => [...prev, userMsg, streamMsg]);
 
+    let fullContent = '';
+    let agentName = 'Trip Concierge';
+    let suggestions = [];
+
     try {
       if (abortRef.current) abortRef.current.abort();
       abortRef.current = new AbortController();
@@ -275,9 +279,6 @@ export default function TripPlanner() {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
-      let fullContent = '';
-      let agentName = 'Trip Concierge';
-      let suggestions = [];
 
       while (true) {
         const { done, value } = await reader.read();

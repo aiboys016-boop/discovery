@@ -36,7 +36,15 @@ export const translations = {
     voice_thinking: 'Thinking & preparing response…',
     voice_tap_to_speak: 'Tap to Speak',
     voice_tap_to_stop: 'Tap to Stop',
-    voice_close: 'Exit Voice Mode'
+    voice_close: 'Exit Voice Mode',
+    explore_kicker: 'Discover Uttarakhand',
+    explore_title: 'Explore Uttarakhand',
+    explore_subtitle: 'Discover valleys, peaks, sacred shrines, and hidden mountain landmarks across 13 districts & live satellite radar.',
+    curated_title: 'Curated Experiences',
+    curated_subtitle: 'Find your perfect escape in the mountains.',
+    journeys_title: 'Seamless Journeys',
+    journeys_subtitle: 'From inspiration to destination, we curate every step of your Himalayan adventure.',
+    view_all_destinations: 'View All Destinations'
   },
   hi: {
     nav_explore: 'खोजें',
@@ -71,7 +79,15 @@ export const translations = {
     voice_thinking: 'उत्तर तैयार किया जा रहा है…',
     voice_tap_to_speak: 'बोलने के लिए दबाएं',
     voice_tap_to_stop: 'रोकने के लिए दबाएं',
-    voice_close: 'वॉइस मोड बंद करें'
+    voice_close: 'वॉइस मोड बंद करें',
+    explore_kicker: 'उत्तराखंड की खोज',
+    explore_title: 'उत्तराखंड एक्सप्लोर करें',
+    explore_subtitle: '13 जिलों की घाटियाँ, हिमालयी शिखर, पवित्र धाम और अनछुए पहाड़ी स्थलों को लाइव रडार के साथ खोजें।',
+    curated_title: 'विशेष अनुभव',
+    curated_subtitle: 'पहाड़ों में अपनी आदर्श यात्रा चुनें।',
+    journeys_title: 'सहज यात्रा योजना',
+    journeys_subtitle: 'प्रेरणा से गंतव्य तक, आपकी हिमालयी यात्रा के हर कदम का सटीक मार्गदर्शन।',
+    view_all_destinations: 'सभी स्थल देखें'
   }
 };
 

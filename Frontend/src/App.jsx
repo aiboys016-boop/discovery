@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import VoiceCallAgent from './components/voice/VoiceCallAgent';
 import Home from './pages/Home';
 import NotFoundPage from './pages/NotFoundPage';
 import { CartProvider } from './context/CartContext';
@@ -13,7 +12,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import AddToTripModal from './components/planner/AddToTripModal';
 import GlobalToast from './components/common/GlobalToast';
 import SOSActiveBanner from './components/sos/SOSActiveBanner';
-import FloatingCallButton from './components/voice/FloatingCallButton';
+import FloatingChatButton from './components/chat/FloatingChatButton';
 import ScrollToTop from './components/common/ScrollToTop';
 
 // Route-level code splitting (keeps initial Home bundle lean)
@@ -75,8 +74,7 @@ function App() {
                   <AddToTripModal />
                 </ErrorBoundary>
                 <GlobalToast />
-            <FloatingCallButton />
-                <VoiceCallAgent />
+                <FloatingChatButton />
 
                 <Suspense fallback={<RouteLoader />}>
                 <Routes>

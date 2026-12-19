@@ -2,11 +2,8 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import HeroSection from '../components/HeroSection';
-import ProblemStatement from '../components/home/ProblemStatement';
 import PersonalizedNearYouSection from '../components/home/PersonalizedNearYouSection';
 import ExploreSection from '../components/ExploreSection';
-import HiddenLocationsSection from '../components/destinations/HiddenLocationsSection';
-import ThankYouSection from '../components/ThankYouSection';
 import ReviewSection from '../components/ReviewSection';
 import Footer from '../components/Footer';
 
@@ -14,8 +11,8 @@ const Home = () => {
   const location = useLocation();
 
   useEffect(() => {
-    // 1. If explicit /explore route or #explore anchor, scroll to explore section
-    if (location.pathname === '/explore' || location.hash === '#explore') {
+    // Only auto-scroll when an explicit #explore anchor hash is present
+    if (location.hash === '#explore') {
       const scrollTimer = setTimeout(() => {
         const el = document.getElementById('explore');
         if (el) {
@@ -25,8 +22,8 @@ const Home = () => {
       return () => clearTimeout(scrollTimer);
     }
 
-    // 2. If navigating to main Home / dashboard route without an anchor, ensure page starts at top
-    if (location.pathname === '/' && !location.hash) {
+    // Always open at the top on / and /explore (prevents unexpected auto-scroll down)
+    if ((location.pathname === '/' || location.pathname === '/explore') && !location.hash) {
       if ('scrollRestoration' in window.history) {
         window.history.scrollRestoration = 'manual';
       }
@@ -37,13 +34,10 @@ const Home = () => {
   return (
     <div className="min-h-screen flex flex-col bg-[#fdfbf7]">
       <Navbar />
-      <main className="flex-grow flex flex-col pb-28 md:pb-36">
+      <main className="flex-grow flex flex-col pb-8">
         <HeroSection />
         <PersonalizedNearYouSection />
         <ExploreSection />
-        <HiddenLocationsSection />
-        <ProblemStatement />
-        <ThankYouSection />
         <ReviewSection targetId="general" targetType="site" />
       </main>
       <Footer />

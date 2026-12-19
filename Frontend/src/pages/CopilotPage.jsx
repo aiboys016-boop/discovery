@@ -1,62 +1,29 @@
 import React, { useState } from 'react';
-import { PhoneCall, Sparkles, Compass, Shield, MapPin, MessageSquare } from 'lucide-react';
+import { Compass, Shield, MapPin, MessageSquare } from 'lucide-react';
 import ChatWindow from '../chat/ChatWindow';
 
 export default function CopilotPage() {
-  const [chatOpen, setChatOpen] = useState(false);
-
-  const handleStartCall = () => {
-    window.dispatchEvent(new CustomEvent('open-voice-call'));
-  };
+  const [chatOpen, setChatOpen] = useState(true);
 
   return (
     <div className="min-h-screen pt-24 pb-16 px-4 max-w-4xl mx-auto flex flex-col items-center justify-center text-center">
-      {/* Badge */}
-      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black uppercase tracking-wider mb-6">
-        <Sparkles size={14} className="text-emerald-700" />
-        Aoede Studio Real-Time Voice Agent
-      </div>
-
       {/* Main Title */}
-      <h1 className="text-4xl sm:text-5xl font-black text-stone-900 tracking-tight mb-4">
-        Talk to Devbhoomi AI
+      <h1 className="text-3xl sm:text-5xl font-black text-stone-900 tracking-tight mb-3">
+        Devbhoomi AI Travel Chat
       </h1>
-      <p className="text-base text-stone-600 max-w-lg mb-8 leading-relaxed">
-        Full-duplex real-time voice call agent powered by official Gemini Live studio voice <strong className="text-emerald-700">Aoede</strong> with ultra-fast Redis streaming.
+      <p className="text-sm sm:text-base text-stone-600 max-w-lg mb-8 leading-relaxed">
+        Ask about Uttarakhand itineraries, mountain safety, verified homestays, and vehicle rentals in Hindi or English.
       </p>
 
-      {/* Action Cards */}
-      <div className="flex flex-col sm:flex-row gap-4 max-w-md w-full mb-10">
-        {/* Voice Call Card */}
-        <div className="flex-1 p-6 bg-white border border-stone-200 rounded-3xl shadow-xl flex flex-col items-center">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30 mb-4 animate-pulse">
-            <PhoneCall size={28} />
-          </div>
-          <button
-            onClick={handleStartCall}
-            className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <PhoneCall size={16} />
-            Start Voice Call
-          </button>
-          <p className="text-[10px] text-stone-400 mt-2">Aoede · Redis WS · Chrome/Brave</p>
-        </div>
-
-        {/* Text Chat Card */}
-        <div className="flex-1 p-6 bg-white border border-stone-200 rounded-3xl shadow-xl flex flex-col items-center">
-          <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-violet-600 to-purple-500 flex items-center justify-center text-white shadow-lg shadow-violet-900/30 mb-4">
-            <MessageSquare size={28} />
-          </div>
-          <button
-            onClick={() => setChatOpen(true)}
-            className="w-full py-3 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-violet-900/30 transition cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <MessageSquare size={16} />
-            Open Text Chat
-          </button>
-          <p className="text-[10px] text-stone-400 mt-2">Markdown · Route Cards · Bilingual</p>
-        </div>
-      </div>
+      {/* Single Clean Chat Action */}
+      <button
+        type="button"
+        onClick={() => setChatOpen(true)}
+        className="mb-10 px-7 py-3.5 rounded-2xl bg-[#0f3d2e] hover:bg-[#144c3a] text-white font-bold text-sm tracking-tight flex items-center gap-2 shadow-lg shadow-[#0f3d2e]/20 transition cursor-pointer active:scale-95"
+      >
+        <MessageSquare size={17} className="text-emerald-300" />
+        <span>Open Travel Chat</span>
+      </button>
 
       {/* Features Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl w-full text-left">

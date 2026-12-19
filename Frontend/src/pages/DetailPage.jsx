@@ -14,6 +14,7 @@ import { getRentals, getVehicleImage } from '../api/rentalApi';
 import { getStays } from '../api/stayApi';
 import { getSpiritualPlaces } from '../api/spiritualApi';
 import { getCulturePlaces } from '../api/cultureApi';
+import { getActivities } from '../api/activityApi';
 import { getHimalayanFallbackImage } from '../utils/imageHelpers';
 
 const categoryNames = {

@@ -6,6 +6,7 @@ import {
   Compass, Calendar, ShieldCheck, Smartphone, Mountain
 } from 'lucide-react';
 import { getDestinations } from '../api/destinationApi';
+import { useLanguage } from '../context/LanguageContext';
 import { startAudioRecording, stopAudioRecording, sendAudioToVoiceBridge } from '../utils/audioRecorder.js';
 import {
   DYNAMIC_OCCASION_SLIDES,
@@ -74,15 +75,15 @@ function ViewAllCard() {
 }
 
 // 5-Step Interconnected Roadmap Section (Matches screenshot)
-function SeamlessJourneysSection() {
+function SeamlessJourneysSection({ t }) {
   return (
     <div className="w-full max-w-5xl mx-auto mt-16 sm:mt-24 mb-6 text-center">
       {/* Header */}
       <h2 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
-        Seamless Journeys
+        {t('journeys_title')}
       </h2>
       <p className="text-xs sm:text-sm text-stone-500 font-medium mt-1 max-w-lg mx-auto">
-        From inspiration to destination, we curate every step of your Himalayan adventure.
+        {t('journeys_subtitle')}
       </p>
 
       {/* 5 Interconnected Steps */}
@@ -126,6 +127,7 @@ function SeamlessJourneysSection() {
 
 export default function HeroSection() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Dynamic slides with occasion intelligence
   const [slides, setSlides] = useState(DYNAMIC_OCCASION_SLIDES);
@@ -458,10 +460,10 @@ export default function HeroSection() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8 px-1">
           <div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-stone-900 tracking-tight">
-              Curated Experiences
+              {t('curated_title')}
             </h2>
             <p className="text-xs sm:text-sm text-stone-500 font-medium mt-1">
-              Find your perfect escape in the mountains.
+              {t('curated_subtitle')}
             </p>
           </div>
 
@@ -515,7 +517,7 @@ export default function HeroSection() {
       </div>
 
       {/* ── 4. Seamless Journeys 5-Step Interconnected Roadmap ── */}
-      <SeamlessJourneysSection />
+      <SeamlessJourneysSection t={t} />
 
     </section>
   );

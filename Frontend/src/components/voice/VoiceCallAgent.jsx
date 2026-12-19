@@ -58,6 +58,10 @@ export default function VoiceCallAgent({ isOpen: propIsOpen = false, onClose: pr
   const queryInFlightRef = useRef(false);
   const selectedVoiceRef = useRef('Aoede');
   selectedVoiceRef.current = selectedVoice;
+  const callStateRef = useRef(callState);
+  callStateRef.current = callState;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
 
   // Global event listener: Allows any button to trigger the single voice agent instance
   useEffect(() => {
@@ -383,7 +387,7 @@ export default function VoiceCallAgent({ isOpen: propIsOpen = false, onClose: pr
       recognition.onerror = () => {};
 
       recognition.onend = () => {
-        if (callState !== 'idle' && !isMuted) {
+        if (callStateRef.current !== 'idle' && !isMutedRef.current && !isAgentSpeakingRef.current) {
           try {
             recognition.start();
           } catch (_) {}

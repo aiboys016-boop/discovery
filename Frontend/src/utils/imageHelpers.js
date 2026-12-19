@@ -84,8 +84,8 @@ export const DESTINATION_NAMED_IMAGES = {
   'yamunotri': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
   'yamunotri-dham': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
   'yamunotri-temple': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
-  'tungnath': getAssetUrl('/assets/tungnath_summit.jpg'),
-  'tungnath-temple': getAssetUrl('/assets/tungnath_summit.jpg'),
+  'tungnath': getAssetUrl('/assets/destinations/tungnath_summit.jpg'),
+  'tungnath-temple': getAssetUrl('/assets/destinations/tungnath_summit.jpg'),
   'rudranath': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/5/5f/Rudranath_temple.jpg'),
   'madhyamaheshwar': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG'),
   'kalpeshwar': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/0/01/Kalpehswar.jpg'),
@@ -218,9 +218,9 @@ export const REAL_DESTINATION_GALLERIES = {
   ],
   chopta: [
     { url: getAssetUrl('/assets/chopta.jpg'), photographer: 'Kedarnath Wildlife Sanctuary', alt: 'Chopta Bugyal Mini Switzerland' },
-    { url: getAssetUrl('/assets/tungnath_summit.jpg'), photographer: 'Panch Kedar Trust', alt: 'Tungnath Temple Highest Shiva Shrine' },
+    { url: getAssetUrl('/assets/destinations/tungnath_summit.jpg'), photographer: 'Panch Kedar Trust', alt: 'Tungnath Temple Highest Shiva Shrine' },
     { url: getAssetUrl('/assets/chandrashila_sunset_snow.jpg'), photographer: 'Chandrashila Climbers', alt: 'Chandrashila Peak 4000m Summit Sunset' },
-    { url: getAssetUrl('/assets/chopta_snow_camp.jpg'), photographer: 'Dugalbitta Eco Camps', alt: 'Chopta Snow Camping and Stargazing' }
+    { url: getAssetUrl('/assets/destinations/chopta_snow_camp.jpg'), photographer: 'Dugalbitta Eco Camps', alt: 'Chopta Snow Camping and Stargazing' }
   ],
   adi_kailash: [
     { url: getAssetUrl('/assets/adi_kailash.jpg'), photographer: 'KMVN Kailash Yatra', alt: 'Sacred Mount Adi Kailash Peak' },

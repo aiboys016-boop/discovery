@@ -7,6 +7,9 @@ import DestinationCard from './DestinationCard';
 import Pagination from './common/Pagination';
 import { useDestinations } from '../hooks/useDestinations';
 import { useMapStore } from '../store/mapStore';
+import { useFreshImage } from '../utils/images';
+import { placesApi } from '../api/placesApi';
+import { useLanguage } from '../context/LanguageContext';
 import api from '../api/api';
 
 const ITEMS_PER_PAGE = 12;
@@ -191,6 +194,7 @@ const PlanTripCTA = () => (
 // ── Main ExploreSection ─────────────────────────────────────────────────────
 const ExploreSection = () => {
   const { destinations, loading, error, refetch } = useDestinations();
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -281,20 +285,27 @@ const ExploreSection = () => {
       {/* Section header */}
       <div className="text-center mb-6">
         <p className="text-emerald-800 text-xs font-bold tracking-wider uppercase mb-2">
-          Discover Uttarakhand
+          {t('explore_kicker')}
         </p>
         <h2 className="text-[32px] sm:text-4xl md:text-5xl font-black text-[#0F172A] mb-2.5 tracking-tight leading-tight">
-          Explore Uttarakhand
+          {t('explore_title')}
         </h2>
         <p className="text-slate-600/70 text-sm sm:text-base font-medium max-w-xl mx-auto leading-[1.6]">
-          Discover valleys, peaks, sacred shrines, and hidden mountain landmarks across 13 districts &amp; live satellite radar.
+          {t('explore_subtitle')}
         </p>
       </div>
 
 
-      {/* Category filter pills */}
-      <div className="flex justify-center mb-7">
+      {/* Category filter pills + inline Map View toggle */}
+      <div className="flex flex-wrap items-center justify-center gap-3 mb-7">
         <FilterPills activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+        <Link
+          to="/map"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-white border border-stone-200 text-stone-700 hover:border-emerald-600 hover:text-[#0f3d2e] shadow-xs transition-all"
+        >
+          <Map size={14} className="text-emerald-700" />
+          <span>Map View</span>
+        </Link>
       </div>
 
       {/* Smart Search Pill with real-data suggestions & live Geoapify radar */}

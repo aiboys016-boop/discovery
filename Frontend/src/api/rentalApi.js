@@ -1,8 +1,50 @@
 import api from './api';
-import { getEntityPlaceholderSvg } from '../utils/imageHelpers';
+
+const TWO_WHEELER_FALLBACKS = [
+  '/assets/rentals/dhanaulti-royal-enfield-himalayan/cover.jpg',
+  '/assets/rentals/srinagar-honda-activa-6g/cover.jpg',
+  '/assets/rentals/pithoragarh-royal-enfield-classic-350/cover.jpg',
+  '/assets/rentals/lansdowne-honda-activa-5g/cover.jpg',
+];
+
+const SCOOTER_FALLBACKS = [
+  '/assets/rentals/srinagar-honda-activa-6g/cover.jpg',
+  '/assets/rentals/lansdowne-honda-activa-5g/cover.jpg',
+  '/assets/rentals/bhimtal-vespa-zx-125/cover.jpg',
+];
+
+const SUV_FALLBACKS = [
+  '/assets/rentals/srinagar-mahindra-thar/cover.jpg',
+  '/assets/rentals/ranikhet-mahindra-scorpio/cover.jpg',
+  '/assets/rentals/tehri-mahindra-xuv700/cover.jpg',
+];
+
+const CAR_FALLBACKS = [
+  '/assets/rentals/nainital-toyota-innova-crysta/cover.jpg',
+  '/assets/rentals/haldwani-maruti-suzuki-dzire/cover.jpg',
+  '/assets/rentals/mussoorie-tata-nexon/cover.jpg',
+];
+
+const pickDeterministic = (list, seed = '') => {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return list[hash % list.length];
+};
 
 export const getVehiclePlaceholder = (name = '', type = '') => {
-  return getEntityPlaceholderSvg({ name: name || 'Rental Vehicle', category: type || 'Vehicle' });
+  const combined = `${name} ${type}`.toLowerCase();
+  if (/activa|scooter|jupiter|vespa|fascino|ntorq|access|burgman/.test(combined)) {
+    return pickDeterministic(SCOOTER_FALLBACKS, combined);
+  }
+  if (/bike|motorcycle|enfield|himalayan|classic|bullet|pulsar|duke|apache|splendor|xpulse|mt-15|r15/.test(combined)) {
+    return pickDeterministic(TWO_WHEELER_FALLBACKS, combined);
+  }
+  if (/suv|thar|scorpio|fortuner|safari|harrier|xuv|bolero|duster/.test(combined)) {
+    return pickDeterministic(SUV_FALLBACKS, combined);
+  }
+  return pickDeterministic(CAR_FALLBACKS, combined);
 };
 
 export const getVehicleImage = (vehicle, fallback) => {
@@ -25,8 +67,8 @@ export const getRentals = async (params = {}) => {
       if (biz.vehicles && Array.isArray(biz.vehicles) && biz.vehicles.length > 0) {
         biz.vehicles.forEach((v, index) => {
           let rawUrl = v.image?.url || (typeof v.image === 'string' ? v.image : null);
-          if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.startsWith('http')) {
-            rawUrl = (biz.images && biz.images[0]?.url) || (biz.coverImage?.url) || getVehiclePlaceholder(v.name, v.type || biz.category);
+          if (!rawUrl || typeof rawUrl !== 'string' || (!rawUrl.startsWith('http') && !rawUrl.startsWith('/assets/'))) {
+            rawUrl = (biz.images && biz.images[0]?.url) || (biz.coverImage?.url) || getVehiclePlaceholder(v.name || biz.name, v.type || biz.category);
           }
 
           const dailyPrice = v.pricePerDay || biz.pricePerDay || biz.price?.amount || null;
