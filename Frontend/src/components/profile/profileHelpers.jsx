@@ -1,0 +1,48 @@
+import React from 'react';
+
+// ── Skeleton Loader ──────────────────────────────────────────────────────────
+export const CardSkeleton = () => (
+  <div className="bg-white rounded-3xl p-4 border border-border-light/60 card-shadow animate-pulse flex flex-col">
+    <div className="w-full h-44 bg-beige/60 rounded-2xl mb-4" />
+    <div className="h-4 bg-beige/80 rounded w-3/4 mb-2" />
+    <div className="h-3 bg-beige/60 rounded w-1/2 mb-3" />
+    <div className="h-3 bg-beige/40 rounded w-full mb-1" />
+    <div className="h-3 bg-beige/40 rounded w-5/6 mb-4" />
+    <div className="mt-auto pt-3 border-t border-border-light/40 flex justify-between items-center">
+      <div className="h-8 bg-beige/80 rounded-xl w-24" />
+      <div className="h-8 bg-beige/60 rounded-xl w-24" />
+    </div>
+  </div>
+);
+
+// ── Helper to resolve card destination link ──────────────────────────────────
+export const getItemRoute = (itemType, item) => {
+  if (!item) return '/explore';
+  const type = (itemType || '').toLowerCase();
+  const slug = item.slug || item._id;
+
+  if (type === 'destination') return `/destinations/${slug}`;
+  if (type === 'stay') return `/stays/${slug}`;
+  if (type === 'rental') return `/rentals`;
+  if (type === 'activity') return `/activities/${slug}`;
+  if (type === 'guide') return `/guides/${slug}`;
+  if (type === 'spiritual') return `/spiritual/${slug}`;
+  if (type === 'culture') return `/culture/${slug}`;
+  return `/destinations/${slug}`;
+};
+
+// ── Helper to resolve cover image ────────────────────────────────────────────
+export const getItemImage = (item, itemType) => {
+  if (!item) return '/assets/fallback.svg';
+  if (item.coverImage?.url) return item.coverImage.url;
+  if (typeof item.coverImage === 'string' && item.coverImage) return item.coverImage;
+  if (item.image?.url) return item.image.url;
+  if (typeof item.image === 'string' && item.image) return item.image;
+  if (Array.isArray(item.images) && item.images.length > 0) {
+    const first = item.images[0];
+    if (first?.url) return first.url;
+    if (typeof first === 'string' && first) return first;
+  }
+  if (itemType === 'Stay' || item.name?.includes('KMVN')) return '/assets/kmvn-stay.svg';
+  return '/assets/fallback.svg';
+};

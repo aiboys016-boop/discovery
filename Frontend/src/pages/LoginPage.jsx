@@ -26,29 +26,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { promptGoogleSignIn } from '../utils/googleAuth';
-
-function GoogleIcon() {
-  return (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-      <path
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.15z"
-        fill="#4285F4"
-      />
-      <path
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.24v3.15C3.26 21.36 7.33 24 12 24z"
-        fill="#34A853"
-      />
-      <path
-        d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.24C.45 8.15 0 9.92 0 12c0 2.08.45 3.85 1.24 5.42l4.04-3.15z"
-        fill="#FBBC05"
-      />
-      <path
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.24 6.58l4.04 3.15c.95-2.83 3.6-4.93 6.72-4.93z"
-        fill="#EA4335"
-      />
-    </svg>
-  );
-}
+import {
+  AuthHeroPanel,
+  VerifyOtpStep,
+  ForgotPasswordStep,
+  ResetPasswordStep,
+} from '../components/auth/AuthStepPanels';
+import AuthFormPanel from '../components/auth/AuthFormPanel';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -564,56 +548,7 @@ export default function LoginPage() {
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 items-center gap-8 pb-12 sm:pb-16">
         
         {/* Left Column: Visual Brand Hero (Hidden on Mobile, Visible on Desktop lg:col-span-5) */}
-        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between h-full min-h-[580px] p-8 rounded-3xl bg-gradient-to-br from-[#040e09] via-[#0f3d2e] to-[#081a13] text-white relative overflow-hidden shadow-2xl border border-emerald-500/20">
-          
-          {/* Ambient Glows */}
-          <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Top Brand Tag */}
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-6">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>Discover Uttarakhand AI Portal</span>
-            </div>
-
-            <h2 className="text-3xl font-black tracking-tight leading-tight text-white mb-3">
-              Sacred Trails, Verified Homestays &amp; 4x4 Mountain Rentals
-            </h2>
-            <p className="text-sm text-stone-300 leading-relaxed font-medium">
-              Join over 45,000 travelers and local Pahadi hosts exploring Garhwal and Kumaon with real-time AMS safeguards and Web3 verified trust.
-            </p>
-          </div>
-
-          {/* Center Visual Feature Cards */}
-          <div className="relative z-10 space-y-3 my-6">
-            <div className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-md flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300 shrink-0">
-                <Compass className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white">Char Dham &amp; High Treks</h4>
-                <p className="text-[11px] text-stone-300">Live corridor status, weather advisories &amp; route guidance.</p>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-md flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-teal-500/20 flex items-center justify-center text-teal-300 shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-xs font-bold text-white">Web3 Escrow &amp; Bank-Grade Security</h4>
-                <p className="text-[11px] text-stone-300">Cryptographic OTP authentication, HTTP-only sessions &amp; verified reviews.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Footer Quote */}
-          <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-stone-400 font-medium">
-            <span>Powered by Devbhoomi Himalayan Engine</span>
-            <span className="text-emerald-400 font-bold">100% Encrypted</span>
-          </div>
-        </div>
+        <AuthHeroPanel />
 
         {/* Right Column: Clean Authentication Card (lg:col-span-7) */}
         <div className="lg:col-span-7 flex flex-col items-center justify-center w-full">
@@ -669,634 +604,90 @@ export default function LoginPage() {
 
             {/* ── VIEW A: VERIFY OTP SCREEN ── */}
             {authStep === 'verify_otp' && (
-              <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
-                <div className="p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 text-center">
-                  <span className="text-xs font-semibold text-emerald-900 block mb-1">
-                    Verification Code Sent To:
-                  </span>
-                  <span className="font-mono text-sm font-bold text-emerald-800 block">
-                    {otpDestination}
-                  </span>
-                </div>
-
-                <div>
-                  <label htmlFor="otpCodeInput" className="block text-xs font-bold text-slate-700 mb-1 text-center">
-                    Enter 6-Digit One-Time Password
-                  </label>
-                  <input
-                    id="otpCodeInput"
-                    type="text"
-                    maxLength={6}
-                    required
-                    autoFocus
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="••••••"
-                    className="w-full text-center font-mono text-2xl tracking-[10px] font-bold bg-stone-50 border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl py-3 text-slate-900 focus:outline-none transition"
-                  />
-                  <p className="text-[11px] text-slate-500 text-center mt-1.5">
-                    ⏱ Valid for 5 minutes • Maximum 5 verification attempts
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting || otpCode.length !== 6}
-                  className="w-full bg-[#0f3d2e] hover:bg-[#144c3a] text-white font-black text-xs sm:text-sm uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-98"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin text-white" />
-                      <span>Verifying Code…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Activate &amp; Continue</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-
-                {/* Resend OTP Bar */}
-                <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={resendCooldown > 0}
-                    className="text-[#0f3d2e] hover:underline font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:no-underline"
-                  >
-                    <RefreshCw size={12} className={resendCooldown > 0 ? '' : 'text-emerald-700'} />
-                    <span>
-                      {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend Verification Code'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthStep('auth');
-                      setErrorMessage('');
-                    }}
-                    className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
-                  >
-                    Change Email
-                  </button>
-                </div>
-              </form>
+              <VerifyOtpStep
+                otpDestination={otpDestination}
+                otpCode={otpCode}
+                setOtpCode={setOtpCode}
+                submitting={submitting}
+                resendCooldown={resendCooldown}
+                onSubmit={handleVerifyOtpSubmit}
+                onResendOtp={handleResendOtp}
+                onChangeEmail={() => {
+                  setAuthStep('auth');
+                  setErrorMessage('');
+                }}
+              />
             )}
 
             {/* ── VIEW B: FORGOT PASSWORD SCREEN ── */}
             {authStep === 'forgot_password' && (
-              <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="forgotEmailInput" className="block text-xs font-bold text-slate-700 mb-1">
-                    Registered Email Address
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="forgotEmailInput"
-                      name="forgot_email_field"
-                      type="email"
-                      required
-                      autoComplete="off"
-                      value={forgotEmail}
-                      onChange={(e) => setForgotEmail(e.target.value)}
-                      placeholder="name@example.com"
-                      className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                    />
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Enter your registered email. We will verify your account and send a 6-digit reset code.
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-[#0f3d2e] hover:bg-[#144c3a] text-white font-black text-xs sm:text-sm uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-98"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin text-white" />
-                      <span>Verifying &amp; Sending Code…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Send Verification Code</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-
-                <div className="text-center pt-2">
-                  <button
-                    type="button"
-                    onClick={switchToLogin}
-                    className="text-xs text-[#0f3d2e] hover:underline font-bold cursor-pointer"
-                  >
-                    ← Back to Sign In
-                  </button>
-                </div>
-              </form>
+              <ForgotPasswordStep
+                forgotEmail={forgotEmail}
+                setForgotEmail={setForgotEmail}
+                submitting={submitting}
+                onSubmit={handleForgotPasswordSubmit}
+                onBackToLogin={switchToLogin}
+              />
             )}
 
             {/* ── VIEW C: RESET PASSWORD SCREEN ── */}
             {authStep === 'reset_password' && (
-              <form onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
-                <div className="p-3 bg-emerald-50 rounded-xl text-xs text-emerald-800 font-medium">
-                  Enter the 6-digit code sent to <strong className="font-mono">{otpDestination}</strong> and choose your new password.
-                </div>
-
-                <div>
-                  <label htmlFor="resetOtpInput" className="block text-xs font-bold text-slate-700 mb-1">
-                    6-Digit Verification Code
-                  </label>
-                  <input
-                    id="resetOtpInput"
-                    name="reset_otp_field"
-                    type="text"
-                    maxLength={6}
-                    required
-                    autoComplete="off"
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="123456"
-                    className="w-full text-center font-mono text-xl tracking-[6px] font-bold bg-stone-50 border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl py-2.5 text-slate-900 focus:outline-none transition"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="resetNewPassword" className="block text-xs font-bold text-slate-700 mb-1">
-                    New Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="resetNewPassword"
-                      name="reset_new_password"
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Min 8 chars, 1 uppercase, 1 number"
-                      className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-10 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                    />
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="resetConfirmPassword" className="block text-xs font-bold text-slate-700 mb-1">
-                    Confirm New Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="resetConfirmPassword"
-                      name="reset_confirm_password"
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter new password"
-                      className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                    />
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-[#0f3d2e] hover:bg-[#144c3a] text-white font-black text-xs sm:text-sm uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 active:scale-98"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin text-white" />
-                      <span>Updating Password…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Update Password &amp; Sign In</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-
-                <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={resendCooldown > 0}
-                    className="text-[#0f3d2e] hover:underline font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:no-underline"
-                  >
-                    <RefreshCw size={12} className={resendCooldown > 0 ? '' : 'text-emerald-700'} />
-                    <span>
-                      {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend Code'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={switchToLogin}
-                    className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
-                  >
-                    Back to Sign In
-                  </button>
-                </div>
-              </form>
+              <ResetPasswordStep
+                otpDestination={otpDestination}
+                otpCode={otpCode}
+                setOtpCode={setOtpCode}
+                password={password}
+                setPassword={setPassword}
+                confirmPassword={confirmPassword}
+                setConfirmPassword={setConfirmPassword}
+                showPassword={showPassword}
+                setShowPassword={setShowPassword}
+                submitting={submitting}
+                resendCooldown={resendCooldown}
+                onSubmit={handleResetPasswordSubmit}
+                onResendOtp={handleResendOtp}
+                onBackToLogin={switchToLogin}
+              />
             )}
 
             {/* ── VIEW D: STANDARD SIGN IN & SIGN UP ── */}
             {authStep === 'auth' && (
-              <>
-                {/* Segmented Mode Switcher: Traveler vs Partner Hub */}
-                <div className="p-1 bg-stone-100 rounded-2xl flex items-center gap-1 border border-stone-200/80 mb-5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountMode('traveler');
-                      setErrorMessage('');
-                    }}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                      accountMode === 'traveler'
-                        ? 'bg-[#0f3d2e] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Compass size={14} className={accountMode === 'traveler' ? 'text-emerald-300' : 'text-slate-400'} />
-                    <span>Traveler / Yatri</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountMode('partner');
-                      setErrorMessage('');
-                    }}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                      accountMode === 'partner'
-                        ? 'bg-[#0f3d2e] text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Briefcase size={14} className={accountMode === 'partner' ? 'text-emerald-300' : 'text-slate-400'} />
-                    <span>Partner Hub</span>
-                  </button>
-                </div>
-
-                {/* Partner Sub-Category Selection */}
-                {isPartner && (
-                  <div className="mb-4 p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 animate-in fade-in duration-150">
-                    <span className="block text-[10px] font-black uppercase tracking-wider text-emerald-900 mb-2">
-                      Select Business Category:
-                    </span>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { id: 'homestay', label: 'Homestay / Hotel', icon: Home },
-                        { id: 'rental', label: 'Taxi & Bike Fleet', icon: Car },
-                        { id: 'guide', label: 'Local Guide', icon: Compass }
-                      ].map((item) => {
-                        const Icon = item.icon;
-                        const isSel = partnerSubRole === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setPartnerSubRole(item.id)}
-                            className={`flex flex-col items-center justify-center p-2 rounded-xl text-center text-[10px] font-bold transition cursor-pointer border ${
-                              isSel
-                                ? 'bg-[#0f3d2e] text-white border-[#0f3d2e] shadow-2xs'
-                                : 'bg-white text-slate-700 hover:bg-emerald-100/50 border-emerald-200/60'
-                            }`}
-                          >
-                            <Icon size={14} className={`mb-1 shrink-0 ${isSel ? 'text-emerald-300' : 'text-emerald-800'}`} />
-                            <span className="leading-tight">{item.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Google SSO Button */}
-                <button
-                  type="button"
-                  onClick={handleGoogleAuth}
-                  disabled={submitting}
-                  className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-stone-50 border border-stone-200/90 rounded-xl py-2.5 px-4 text-xs sm:text-sm font-bold text-slate-700 transition duration-150 shadow-2xs hover:border-stone-300 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                >
-                  <GoogleIcon />
-                  <span>Continue with Google ({isPartner ? 'Partner' : 'Traveler'})</span>
-                </button>
-
-                {/* Divider */}
-                <div className="flex items-center gap-3 my-4">
-                  <div className="flex-grow border-t border-stone-200" />
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-                    or with email
-                  </span>
-                  <div className="flex-grow border-t border-stone-200" />
-                </div>
-
-                {/* Standard Auth Form */}
-                <form className="space-y-3.5" onSubmit={handleSubmit}>
-                  
-                  {isRegister && (
-                    <>
-                      {/* Full Name */}
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="fullname">
-                          {isPartner ? 'Business / Contact Name' : 'Full Name'}
-                        </label>
-                        <div className="relative">
-                          <input
-                            id="fullname"
-                            type="text"
-                            required
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
-                            placeholder={isPartner ? 'e.g. Pahadi Heritage Homestay' : 'Enter your full name'}
-                            className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                          />
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            <User className="w-4 h-4" />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Email Address */}
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="regEmail">
-                          Email Address
-                        </label>
-                        <div className="relative">
-                          <input
-                            id="regEmail"
-                            name="registration_email_field"
-                            type="email"
-                            required
-                            autoComplete="off"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="name@example.com"
-                            className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                          />
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            <Mail className="w-4 h-4" />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Mobile Number */}
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="regMobile">
-                          Mobile Number
-                        </label>
-                        <div className="relative">
-                          <input
-                            id="regMobile"
-                            type="tel"
-                            value={mobile}
-                            onChange={(e) => setMobile(e.target.value)}
-                            placeholder="+91 98765 43210"
-                            className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                          />
-                          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                            <Phone className="w-4 h-4" />
-                          </div>
-                        </div>
-                      </div>
-
-                      {!isPartner && (
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-bold text-slate-700" htmlFor="city">
-                              Your Location / City (Optional)
-                            </label>
-                            <button
-                              type="button"
-                              onClick={handleDetectGps}
-                              disabled={isDetectingGps}
-                              className="text-[11px] font-bold text-emerald-800 hover:text-emerald-950 flex items-center gap-1 cursor-pointer"
-                            >
-                              <Crosshair size={11} className={isDetectingGps ? 'animate-spin' : 'text-emerald-600'} />
-                              <span>{isDetectingGps ? 'Locating...' : 'Use current location'}</span>
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="relative">
-                              <input
-                                id="city"
-                                type="text"
-                                value={city}
-                                onChange={(e) => setCity(e.target.value)}
-                                placeholder="City (e.g. Nainital)"
-                                className="w-full bg-stone-50 text-slate-900 text-xs sm:text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-8 pr-2.5 py-2 placeholder:text-slate-400 focus:outline-none transition"
-                              />
-                              <div className="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
-                                <MapPin className="w-3.5 h-3.5 text-emerald-700" />
-                              </div>
-                            </div>
-                            <div>
-                              <input
-                                id="district"
-                                type="text"
-                                value={district}
-                                onChange={(e) => setDistrict(e.target.value)}
-                                placeholder="District"
-                                className="w-full bg-stone-50 text-slate-900 text-xs sm:text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl px-3 py-2 placeholder:text-slate-400 focus:outline-none transition"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {/* Sign In Email / Mobile Field */}
-                  {!isRegister && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="identity">
-                        {isPartner ? 'Partner Email or Mobile' : 'Email or Mobile Number'}
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="identity"
-                          name="login_identity_field"
-                          type="text"
-                          required
-                          autoComplete="off"
-                          value={identifier}
-                          onChange={(e) => setIdentifier(e.target.value)}
-                          placeholder={isPartner ? 'partner@business.com or +91 98765 43210' : 'name@example.com or +91 98765 43210'}
-                          className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                        />
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                          <Mail className="w-4 h-4" />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Password Field */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold text-slate-700" htmlFor="password">
-                        Password
-                      </label>
-                      {!isRegister && (
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={handleRequestLoginOtp}
-                            className="text-xs text-emerald-800 hover:text-emerald-950 font-bold transition cursor-pointer"
-                          >
-                            Sign In with OTP
-                          </button>
-                          <span className="text-slate-300">•</span>
-                          <button
-                            type="button"
-                            onClick={switchToForgotPassword}
-                            className="text-xs text-[#0f3d2e] hover:underline font-semibold transition cursor-pointer"
-                          >
-                            Forgot?
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <input
-                        id="password"
-                        name="password"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        autoComplete={isRegister ? 'new-password' : 'current-password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={isRegister ? 'Min 8 chars, 1 uppercase, 1 number' : 'Enter your password'}
-                        className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-10 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                      />
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <KeyRound className="w-4 h-4" />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label="Toggle password visibility"
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Confirm Password Field (Registration only) */}
-                  {isRegister && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="confirmPassword">
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="confirmPassword"
-                          name="confirmPassword"
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Re-enter password"
-                          className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
-                        />
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                          <KeyRound className="w-4 h-4" />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Primary Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full bg-[#0f3d2e] hover:bg-[#144c3a] text-white font-black text-xs sm:text-sm uppercase tracking-wider py-3.5 rounded-xl shadow-sm transition-all duration-200 mt-2 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 active:scale-98 whitespace-nowrap"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin text-white" />
-                        <span>Signing In…</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          {isRegister 
-                            ? (isPartner ? 'Register Partner Portal' : 'Register & Verify') 
-                            : (isPartner ? 'Sign In to Partner Portal' : 'Sign In to Account')}
-                        </span>
-                        <ArrowRight className="w-4 h-4" />
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                {/* Security Badge */}
-                <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 mt-4 pt-3 border-t border-stone-100">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="font-medium">Secure Encrypted Authentication</span>
-                </div>
-
-                {/* Sign In / Register Switch */}
-                <p className="text-xs text-slate-600 text-center mt-3 font-medium">
-                  {isRegister ? (
-                    <>
-                      Already have an account?{' '}
-                      <button
-                        type="button"
-                        onClick={switchToLogin}
-                        className="text-[#0f3d2e] hover:underline font-bold ml-0.5 cursor-pointer whitespace-nowrap"
-                      >
-                        Sign In
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      New to Discovery Uttarakhand?{' '}
-                      <button
-                        type="button"
-                        onClick={switchToRegister}
-                        className="text-[#0f3d2e] hover:underline font-bold ml-0.5 cursor-pointer whitespace-nowrap"
-                      >
-                        Register Now
-                      </button>
-                    </>
-                  )}
-                </p>
-
-                {/* Guest Explorer Link */}
-                <div className="mt-4 pt-3 border-t border-stone-100 text-center">
-                  <Link
-                    to="/"
-                    className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-[#0f3d2e] transition-colors font-bold px-3.5 py-2 rounded-xl hover:bg-emerald-50 cursor-pointer whitespace-nowrap"
-                  >
-                    <ArrowLeft size={13} className="shrink-0" />
-                    <span>Continue as Guest Explorer</span>
-                  </Link>
-                </div>
-              </>
+              <AuthFormPanel
+                accountMode={accountMode}
+                setAccountMode={setAccountMode}
+                partnerSubRole={partnerSubRole}
+                setPartnerSubRole={setPartnerSubRole}
+                isPartner={isPartner}
+                isRegister={isRegister}
+                submitting={submitting}
+                handleGoogleAuth={handleGoogleAuth}
+                handleSubmit={handleSubmit}
+                fullName={fullName}
+                setFullName={setFullName}
+                email={email}
+                setEmail={setEmail}
+                mobile={mobile}
+                setMobile={setMobile}
+                city={city}
+                setCity={setCity}
+                district={district}
+                setDistrict={setDistrict}
+                handleDetectGps={handleDetectGps}
+                isDetectingGps={isDetectingGps}
+                identifier={identifier}
+                setIdentifier={setIdentifier}
+                password={password}
+                setPassword={setPassword}
+                confirmPassword={confirmPassword}
+                setConfirmPassword={setConfirmPassword}
+                showPassword={showPassword}
+                setShowPassword={setShowPassword}
+                handleRequestLoginOtp={handleRequestLoginOtp}
+                switchToForgotPassword={switchToForgotPassword}
+                switchToLogin={switchToLogin}
+                switchToRegister={switchToRegister}
+                setErrorMessage={setErrorMessage}
+              />
             )}
 
           </div>
