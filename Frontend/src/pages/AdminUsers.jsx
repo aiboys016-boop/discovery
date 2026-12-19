@@ -4,12 +4,15 @@ import AdminLayout from '../components/admin/AdminLayout';
 import { deleteItem, getAllUsersAdmin, updateUserRoleAdmin } from '../api/adminApi';
 import { formatDate } from '../utils/adminFormat';
 
-const ROLES = ['user', 'partner', 'officer', 'admin'];
+const ROLES = ['user', 'tourist', 'trekker', 'partner', 'owner', 'guide', 'admin'];
 
 const ROLE_BADGE = {
   admin: 'bg-purple-50 text-purple-800 border-purple-200',
-  officer: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   partner: 'bg-amber-50 text-amber-800 border-amber-200',
+  owner: 'bg-amber-50 text-amber-800 border-amber-200',
+  guide: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  trekker: 'bg-sky-50 text-sky-800 border-sky-200',
+  tourist: 'bg-beige text-text-dark border-border-light',
   user: 'bg-beige text-text-dark border-border-light',
 };
 

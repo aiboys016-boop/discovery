@@ -90,10 +90,32 @@ export const getAllUsers = async (req, res) => {
   }
 };
 
+const ALLOWED_USER_ROLES = new Set([
+  'user',
+  'citizen',
+  'tourist',
+  'trekker',
+  'local',
+  'partner',
+  'owner',
+  'guide',
+  'admin',
+]);
+
 export const updateUserRole = async (req, res) => {
   try {
-    const { role } = req.body;
-    const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select('-password');
+    const role = String(req.body?.role || '').trim().toLowerCase();
+    if (!ALLOWED_USER_ROLES.has(role)) {
+      return res.status(400).json({ success: false, message: `Invalid role: ${role || '(empty)'}` });
+    }
+    if (String(req.user?._id || req.user?.id || '') === String(req.params.id) && role !== 'admin') {
+      return res.status(400).json({ success: false, message: 'Admins cannot demote themselves' });
+    }
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true, runValidators: true }
+    ).select('-password');
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
@@ -105,6 +127,9 @@ export const updateUserRole = async (req, res) => {
 
 export const deleteUser = async (req, res) => {
   try {
+    if (String(req.user?._id || req.user?.id || '') === String(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Admins cannot delete their own account' });
+    }
     const user = await User.findByIdAndDelete(req.params.id);
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });

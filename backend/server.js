@@ -70,32 +70,38 @@ app.use(helmet({
   crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" }
 }));
 
-// Universal Permissive CORS middleware for Vercel, Render & Localhost
-app.use((req, res, next) => {
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-  
-  // Dynamically mirror whatever headers the client asks for in preflight
-  const requestedHeaders = req.headers['access-control-request-headers'];
-  if (requestedHeaders) {
-    res.setHeader('Access-Control-Allow-Headers', requestedHeaders);
-  } else {
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept, Origin, X-Internal-Secret, x-session-id, x-request-id, x-client-id, x-trip-id, *');
-  }
+// Strict CORS allowlist (never reflect arbitrary Origin with credentials: true)
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:5173',
+  'https://discovery-uttarakhand.pages.dev',
+];
+const envOrigins = String(process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((s) => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+const allowedOrigins = new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins]);
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true; // Non-browser tools (curl, webhooks, server-to-server)
+  const normalized = origin.replace(/\/$/, '');
+  if (allowedOrigins.has(normalized)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.discovery-uttarakhand\.pages\.dev$/i.test(normalized)) return true;
+  if (process.env.NODE_ENV !== 'production' && /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(normalized)) {
+    return true;
   }
-  next();
-});
+  return false;
+};
 
 app.use(cors({
-  origin: true,
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Internal-Secret', 'x-session-id', 'x-request-id', 'x-client-id', 'x-trip-id', 'baggage', 'sentry-trace', '*']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'X-Internal-Secret', 'x-session-id', 'x-request-id', 'x-client-id', 'x-trip-id', 'baggage', 'sentry-trace'],
 }));
 
 // Serve static uploaded assets

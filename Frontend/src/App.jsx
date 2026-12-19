@@ -1,53 +1,62 @@
-import VoiceCallAgent from './components/voice/VoiceCallAgent';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import VoiceCallAgent from './components/voice/VoiceCallAgent';
 import Home from './pages/Home';
-import Rentals from './pages/Rentals';
-import Stays from './pages/Stays';
-import Spiritual from './pages/Spiritual';
-import Culture from './pages/Culture';
-import Activities from './pages/Activities';
-import Guides from './pages/Guides';
-import MapPage from './pages/Map';
-import TripPlanner from './pages/TripPlanner';
-import MyTripPage from './pages/MyTripPage';
-import DestinationDetails from './pages/DestinationDetails';
-import GuideProfilePage from './pages/GuideProfilePage';
-import DetailPage from './pages/DetailPage';
-import CopilotPage from './pages/CopilotPage';
-import LoginPage from './pages/LoginPage';
-import ProductAuditPage from './pages/ProductAuditPage';
-import InnovationShowcasePage from './pages/InnovationShowcasePage';
+import NotFoundPage from './pages/NotFoundPage';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { LocationProvider } from './context/LocationContext';
 import ProtectedRoute from './components/ProtectedRoute';
-import ProfilePage from './pages/ProfilePage';
-import AdminDashboard from './pages/AdminDashboard';
-import AdminBookings from './pages/AdminBookings';
-import AdminPartners from './pages/AdminPartners';
-import AdminReviews from './pages/AdminReviews';
-import AdminVerification from './pages/AdminVerification';
-import AdminUsers from './pages/AdminUsers';
-import AdminManagement from './pages/AdminManagement';
-import VerificationProofPage from './pages/VerificationProofPage';
-import PartnerDashboardPage from './pages/partner/PartnerDashboardPage';
-import PartnerLoginPage from './pages/partner/PartnerLoginPage';
-import PartnerOnboardingPage from './pages/partner/PartnerOnboardingPage';
-import GuideDashboard from './pages/GuideDashboard';
-import LiveTrackingPage from './pages/LiveTrackingPage';
-import RescueOpsPage from './pages/RescueOpsPage';
-import TrekkerLivePage from './pages/TrekkerLivePage';
-import VerifiedReviewPage from './pages/VerifiedReviewPage';
 import ErrorBoundary from './components/ErrorBoundary';
-import CheckoutPage from './pages/CheckoutPage';
 import AddToTripModal from './components/planner/AddToTripModal';
 import GlobalToast from './components/common/GlobalToast';
 import SOSActiveBanner from './components/sos/SOSActiveBanner';
 import FloatingCallButton from './components/voice/FloatingCallButton';
 import ScrollToTop from './components/common/ScrollToTop';
-import NotFoundPage from './pages/NotFoundPage';
+
+// Route-level code splitting (keeps initial Home bundle lean)
+const Rentals = lazy(() => import('./pages/Rentals'));
+const Stays = lazy(() => import('./pages/Stays'));
+const Spiritual = lazy(() => import('./pages/Spiritual'));
+const Culture = lazy(() => import('./pages/Culture'));
+const Activities = lazy(() => import('./pages/Activities'));
+const Guides = lazy(() => import('./pages/Guides'));
+const MapPage = lazy(() => import('./pages/Map'));
+const TripPlanner = lazy(() => import('./pages/TripPlanner'));
+const MyTripPage = lazy(() => import('./pages/MyTripPage'));
+const DestinationDetails = lazy(() => import('./pages/DestinationDetails'));
+const GuideProfilePage = lazy(() => import('./pages/GuideProfilePage'));
+const DetailPage = lazy(() => import('./pages/DetailPage'));
+const CopilotPage = lazy(() => import('./pages/CopilotPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ProductAuditPage = lazy(() => import('./pages/ProductAuditPage'));
+const InnovationShowcasePage = lazy(() => import('./pages/InnovationShowcasePage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const VerificationProofPage = lazy(() => import('./pages/VerificationProofPage'));
+const GuideDashboard = lazy(() => import('./pages/GuideDashboard'));
+const LiveTrackingPage = lazy(() => import('./pages/LiveTrackingPage'));
+const RescueOpsPage = lazy(() => import('./pages/RescueOpsPage'));
+const TrekkerLivePage = lazy(() => import('./pages/TrekkerLivePage'));
+const VerifiedReviewPage = lazy(() => import('./pages/VerifiedReviewPage'));
+const PartnerDashboardPage = lazy(() => import('./pages/partner/PartnerDashboardPage'));
+const PartnerLoginPage = lazy(() => import('./pages/partner/PartnerLoginPage'));
+const PartnerOnboardingPage = lazy(() => import('./pages/partner/PartnerOnboardingPage'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminBookings = lazy(() => import('./pages/AdminBookings'));
+const AdminPartners = lazy(() => import('./pages/AdminPartners'));
+const AdminReviews = lazy(() => import('./pages/AdminReviews'));
+const AdminVerification = lazy(() => import('./pages/AdminVerification'));
+const AdminUsers = lazy(() => import('./pages/AdminUsers'));
+const AdminManagement = lazy(() => import('./pages/AdminManagement'));
+
+const RouteLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-[#fdfbf7] text-[#0f3d2e] text-sm font-semibold">
+    Loading Discovery Uttarakhand…
+  </div>
+);
 
 function App() {
   const routerBasename = import.meta.env.BASE_URL || '/';
@@ -69,7 +78,7 @@ function App() {
             <FloatingCallButton />
                 <VoiceCallAgent />
 
-                
+                <Suspense fallback={<RouteLoader />}>
                 <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/explore" element={<Home />} />
@@ -169,6 +178,7 @@ function App() {
               } />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
+                </Suspense>
           </Router>
         </CartProvider>
       </FavoritesProvider>
