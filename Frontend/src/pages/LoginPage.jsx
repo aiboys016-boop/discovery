@@ -182,8 +182,8 @@ export default function LoginPage() {
         setErrorMessage(`Google Sign-In: ${authResult.error}`);
         return;
       }
-      const { credential, profile } = authResult;
-      if (!credential) return;
+      const { credential, accessToken, profile } = authResult;
+      if (!credential && !accessToken) return;
 
       if (profile?.email) {
         setSuccessNotice(`Signed in with Google as ${profile.email}`);
@@ -191,6 +191,7 @@ export default function LoginPage() {
 
       const res = await loginWithGoogle({
         credential,
+        accessToken,
         role: isPartner ? 'partner' : 'user',
       });
       if (res?.success) {

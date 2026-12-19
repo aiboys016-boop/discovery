@@ -207,33 +207,53 @@ export const getMe = async (req, res) => {
  */
 export const googleAuth = async (req, res) => {
   try {
-    const { credential, role = 'user' } = req.body;
+    const { credential, accessToken: googleAccessToken, role = 'user' } = req.body;
 
-    if (!credential) {
-      return res.status(400).json({ success: false, message: 'Google credential token is required.' });
+    if (!credential && !googleAccessToken) {
+      return res.status(400).json({ success: false, message: 'Google credential or access token is required.' });
     }
 
     let payload = null;
     let isRealGoogleToken = false;
 
-    try {
-      const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-      if (googleRes.ok) {
-        try {
-          payload = await googleRes.json();
-          isRealGoogleToken = true;
-          console.log('[GoogleAuth] Verified real Google token via tokeninfo endpoint');
-        } catch (jsonErr) {
-          console.warn('[GoogleAuth] Failed to parse JSON response from tokeninfo endpoint:', jsonErr.message);
-          // Continue to fallback parsing below
+    if (credential) {
+      try {
+        const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+        if (googleRes.ok) {
+          try {
+            payload = await googleRes.json();
+            isRealGoogleToken = true;
+            console.log('[GoogleAuth] Verified real Google token via tokeninfo endpoint');
+          } catch (jsonErr) {
+            console.warn('[GoogleAuth] Failed to parse JSON response from tokeninfo endpoint:', jsonErr.message);
+          }
         }
+      } catch (fetchErr) {
+        console.warn('[GoogleAuth] Direct tokeninfo warning:', fetchErr.message);
       }
-    } catch (fetchErr) {
-      console.warn('[GoogleAuth] Direct tokeninfo warning:', fetchErr.message);
+    }
+
+    // Verify real Google OAuth 2.0 access token directly against Google userinfo
+    if (!payload && googleAccessToken) {
+      try {
+        const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${googleAccessToken}` },
+        });
+        if (userInfoRes.ok) {
+          const info = await userInfoRes.json();
+          if (info?.email && info?.sub) {
+            payload = info;
+            isRealGoogleToken = true;
+            console.log('[GoogleAuth] Verified real Google access token via userinfo endpoint');
+          }
+        }
+      } catch (fetchErr) {
+        console.warn('[GoogleAuth] Userinfo verification warning:', fetchErr.message);
+      }
     }
 
     // Security: NEVER accept unsigned JWT payloads in production (prevents account takeover)
-    if (!payload && process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_GOOGLE_MOCK === 'true') {
+    if (!payload && credential && process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_GOOGLE_MOCK === 'true') {
       try {
         const parts = credential.split('.');
         if (parts.length === 3) {

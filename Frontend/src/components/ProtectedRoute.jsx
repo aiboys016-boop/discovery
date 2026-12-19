@@ -52,11 +52,12 @@ function InlineAuthGate({ isCopilot }) {
         setLocalError(`Google Sign-In: ${authResult.error}`);
         return;
       }
-      const { credential } = authResult;
-      if (!credential) return;
+      const { credential, accessToken } = authResult;
+      if (!credential && !accessToken) return;
 
       const res = await loginWithGoogle({
         credential,
+        accessToken,
         role: 'user',
       });
       if (!res?.success) {

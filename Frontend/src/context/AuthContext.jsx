@@ -115,10 +115,10 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const loginWithGoogle = async ({ credential, role = 'user' }) => {
+  const loginWithGoogle = async ({ credential, accessToken, role = 'user' }) => {
     try {
       setAuthError(null);
-      const res = await apiGoogleLogin({ credential, role });
+      const res = await apiGoogleLogin({ credential, accessToken, role });
       if (res.success) {
         handleAuthSuccess(res.data);
         if (pendingAction) {
