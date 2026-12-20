@@ -9,8 +9,9 @@ export const useActivities = () => {
   const fetchActivities = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await getActivities();
-      if (res.success) {
+      if (res.success && Array.isArray(res.data)) {
         setActivities(res.data);
       } else {
         setError(res.message || 'Failed to load data.');

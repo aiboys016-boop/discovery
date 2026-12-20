@@ -13,6 +13,7 @@ env/
 .env
 .env.*
 !.env.example
+!.env.docker.example
 *.pem
 *.key
 
@@ -21,8 +22,11 @@ dist/
 build/
 out/
 .next/
+.wrangler/
 *.tsbuildinfo
 .eslintcache
+.gradle/
+**/.gradle/
 
 # Logs
 *.log
@@ -53,3 +57,7 @@ AGENTS.md
 CLAUDE.md
 launch-claude*
 
+Discovery_Uttarakhand_v*.apk  
+
+# Local Archive
+Frontend/ai_archive/

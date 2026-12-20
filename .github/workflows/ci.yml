@@ -18,19 +18,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: './Frontend/package-lock.json'
 
       - name: Install Frontend Dependencies
         run: npm ci
 
-      - name: Run Linting
-        run: npm run lint || true
+      - name: Run Linting (Crash-Risk Gate)
+        run: npx oxlint -A all -D react/jsx-no-undef -D no-dupe-keys -D react-hooks/rules-of-hooks src
 
       - name: Build Frontend Application
         run: npm run build
@@ -48,11 +51,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: './backend/package-lock.json'
 

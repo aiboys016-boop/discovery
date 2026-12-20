@@ -1,0 +1,8 @@
+{
+  "name": "discovery-uttarakhand",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix Frontend install && npm --prefix Frontend run build",
+    "deploy:cloudflare": "npm run build && npx wrangler pages deploy Frontend/dist --project-name=discovery-uttarakhand"
+  }
+}

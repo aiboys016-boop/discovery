@@ -1,7 +1,7 @@
 import api from './api';
 
 export const getSpiritualPlaces = async () => {
-  const response = await api.get('/spiritual');
+  const response = await api.get('/spiritual', { timeout: 15000 });
   return response.data;
 };
 

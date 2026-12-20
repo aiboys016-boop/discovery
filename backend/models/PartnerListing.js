@@ -48,7 +48,10 @@ const partnerListingSchema = new mongoose.Schema({
   },
   listingType: {
     type: String,
-    enum: ['Stay', 'Guide', 'Rental', 'Activity'],
+    enum: [
+      'Stay', 'Guide', 'Rental', 'Activity', 'Experience',
+      'Transport', 'Mobility', 'SharedRide', 'PrivateRide', 'MultiDayTrip'
+    ],
     required: true
   },
   title: {
@@ -162,6 +165,10 @@ const partnerListingSchema = new mongoose.Schema({
     type: String,
     enum: ['DRAFT', 'PENDING_VERIFICATION', 'VERIFIED', 'ACTIVE', 'REJECTED', 'SUSPENDED', 'REVOKED'],
     default: 'DRAFT'
+  },
+  isActive: {
+    type: Boolean,
+    default: true
   },
   verificationVersion: {
     type: Number,

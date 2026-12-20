@@ -1,7 +1,7 @@
 import api from './api';
 
 export const getGuides = async () => {
-  const response = await api.get('/guides');
+  const response = await api.get('/guides', { timeout: 15000 });
   return response.data;
 };
 

@@ -18,7 +18,7 @@ const ImageCarousel = ({
   className = '',
   imageClassName = '',
   showControls = true,
-  autoSlideInterval = 3000,
+  autoSlideInterval = 0,
   fallback = '/assets/fallback.svg'
 }) => {
   const validImages = Array.isArray(images) && images.length > 0 ? images : [fallback];
@@ -59,7 +59,7 @@ const ImageCarousel = ({
 
   // Automatic rotation interval
   useEffect(() => {
-    if (!isMultiple || isHovered) return;
+    if (!isMultiple || isHovered || autoSlideInterval <= 0) return;
 
     // Small random offset (0-400ms) on initial interval to desynchronize cards across grid
     const offset = Math.floor(Math.random() * 400);
@@ -106,14 +106,29 @@ const ImageCarousel = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Active Image */}
-      <img
-        src={currentSrc}
-        alt={`${alt} — image ${currentIndex + 1} of ${validImages.length}`}
-        loading="lazy"
-        onError={() => setImgErrorMap((prev) => ({ ...prev, [currentIndex]: true }))}
-        className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${imageClassName}`}
-      />
+      {/* Active Images with Smooth Blend / Transition */}
+      {validImages.map((src, idx) => {
+        const isActive = idx === currentIndex;
+        const actualSrc = imgErrorMap[idx] ? fallback : src;
+        return (
+          <div
+            key={actualSrc || idx}
+            className={`absolute inset-0 transition-all duration-700 ease-in-out pointer-events-none will-change-[opacity,transform] ${
+              isActive 
+                ? 'opacity-100 scale-100 z-10' 
+                : 'opacity-0 scale-105 z-0'
+            }`}
+          >
+            <img
+              src={actualSrc}
+              alt={`${alt} — image ${idx + 1} of ${validImages.length}`}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              onError={() => setImgErrorMap((prev) => ({ ...prev, [idx]: true }))}
+              className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${imageClassName}`}
+            />
+          </div>
+        );
+      })}
 
       {/* Subtle overlay gradient at bottom for indicator legibility */}
       {isMultiple && (

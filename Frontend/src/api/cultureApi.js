@@ -1,7 +1,7 @@
 import api from './api';
 
 export const getCulturePlaces = async () => {
-  const response = await api.get('/culture');
+  const response = await api.get('/culture', { timeout: 15000 });
   return response.data;
 };
 

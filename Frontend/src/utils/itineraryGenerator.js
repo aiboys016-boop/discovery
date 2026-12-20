@@ -1,5 +1,6 @@
 import { calculateDistanceKm, estimateDriveTime } from './routeHelpers.js';
 import { VERIFIED_TRANSPORTS } from '../data/verifiedTransports.js';
+import { getEntityPlaceholderSvg } from './imageHelpers.js';
 
 /**
  * Searches the verified transport registry for a corridor matching origin and destination keywords.
@@ -220,6 +221,42 @@ export function getRealDestinationHighlights(dest, allActivities = [], allSpirit
 }
 
 /**
+ * High-Altitude Physiology Safety Thresholds for Uttarakhand:
+ * Prevents dangerous ascent (>800m vertical gain in 24h above 2,500m) without acclimatization.
+ */
+export const KNOWN_DESTINATION_ALTITUDES = {
+  'kedarnath': 3583,
+  'badrinath': 3300,
+  'tungnath': 3680,
+  'hemkund': 4329,
+  'auli': 2800,
+  'chopta': 2680,
+  'munsiyari': 2200,
+  'munsyari': 2200,
+  'gangotri': 3100,
+  'yamunotri': 3293,
+  'nanda devi': 3800,
+  'roopkund': 4800,
+  'adi kailash': 4497,
+  'valley of flowers': 3658,
+  'har ki dun': 3566,
+  'joshimath': 1875,
+  'guptkashi': 1319,
+  'rudraprayag': 895,
+  'rishikesh': 372,
+  'haridwar': 314,
+  'dehradun': 435
+};
+
+export function getAltitudeMeters(destName = '', fallback = 1400) {
+  const clean = (destName || '').toLowerCase().trim();
+  for (const [key, alt] of Object.entries(KNOWN_DESTINATION_ALTITUDES)) {
+    if (clean.includes(key)) return alt;
+  }
+  return fallback;
+}
+
+/**
  * Identifies the authentic gateway for transit reference.
  */
 export function getRegionalGateway(dest) {
@@ -353,7 +390,7 @@ export function generatePersonalizedTripPlan({
 
   const destName = destination.name || 'Munsiyari';
   const destDistrict = destination.district || 'Pithoragarh';
-  const destImage = destination.image || destination.coverImage?.url || '/assets/badrinath.jpg';
+  const destImage = destination.image || destination.coverImage?.url || (Array.isArray(destination.images) && destination.images[0]?.url) || getEntityPlaceholderSvg(destination);
   const destCoords = Array.isArray(destination.coordinates) && destination.coordinates.length === 2
     ? destination.coordinates
     : [30.1225, 80.2415];
@@ -385,6 +422,20 @@ export function generatePersonalizedTripPlan({
       status: '✓ Added to Day 2'
     };
   }
+
+  // Altitude safety calculations (Audit E-03 fix)
+  const startAlt = getAltitudeMeters(startName, 400);
+  const destAlt = Number(destination.altitude) || getAltitudeMeters(destName, 1800);
+  const altitudeGain = destAlt - startAlt;
+  const requiresAcclimatization = destAlt > 2500 && altitudeGain > 800;
+
+  const altitudeSafetyBadge = requiresAcclimatization ? {
+    isHighAltitude: true,
+    destinationAltitudeMeters: destAlt,
+    altitudeGainMeters: altitudeGain,
+    riskLevel: destAlt > 3500 ? 'High (AMS Protocol Active)' : 'Moderate',
+    advisory: `High-Altitude Zone (${destAlt}m, +${altitudeGain}m gain). Acclimatization pacing enforced. Maintain 3-4L hydration, avoid rapid ascent, and keep warm.`
+  } : null;
 
   // Consistent destination stay
   const destinationStay = findRealStay(allStays, destName, destDistrict);
@@ -521,6 +572,7 @@ export function generatePersonalizedTripPlan({
     activity: null,
     stay: destinationStay,
     rental: null,
+    altitudeSafetyBadge: altitudeSafetyBadge,
     whyThisDay: [
       'Morning departure avoids peak city traffic and late-night mountain driving.',
       `Midway stops in ${corridorStops.slice(0, 2).join(' & ') || 'mountain towns'} provide restful breaks on ghat roads.`,

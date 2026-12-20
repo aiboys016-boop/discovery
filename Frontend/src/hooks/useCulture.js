@@ -9,6 +9,7 @@ export const useCulturePlaces = () => {
   const fetchPlaces = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await getCulturePlaces();
       if (res.success) {
         setPlaces(res.data);

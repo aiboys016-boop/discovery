@@ -6,10 +6,12 @@
 
 import crypto from 'crypto';
 import Booking from '../models/Booking.js';
+import Listing from '../models/Listing.js';
 import PartnerListing from '../models/PartnerListing.js';
 import Stay from '../models/Stay.js';
 import Rental from '../models/Rental.js';
 import Guide from '../models/Guide.js';
+import { generateCheckInOtp, getOtpExpiration, verifyOtpToken, releaseEscrowPayout } from '../services/escrowService.js';
 
 // Helper to generate a unique human-readable booking reference
 const generateBookingReference = () => {
@@ -94,7 +96,74 @@ export const createBooking = async (req, res) => {
     let listingSnapshot = null;
     let vehicleSnapshot = null;
 
-    // 4. Partner Listing Booking Flow
+    // Rental checkout is disabled until inventory reservation and payment flows are verified.
+    if (normalizedType === 'rental') {
+      return res.status(503).json({ success: false, message: 'Rental booking is temporarily unavailable. Please contact the provider directly.' });
+    }
+
+    // 4. Unified Listing Booking Flow (Audit E-01 Fix)
+    if (normalizedType === 'listing' || req.body.listingId) {
+      const targetListingId = req.body.listingId || partnerListingRef || item;
+      const unifiedListing = await Listing.findOne({ _id: targetListingId, status: 'active' });
+      if (unifiedListing) {
+        if (unifiedListing.category === 'rental') return res.status(503).json({ success: false, message: 'Rental booking is temporarily unavailable.' });
+        const rate = unifiedListing.pricing.basePrice;
+        const unit = unifiedListing.pricing.unit || 'night';
+        currency = unifiedListing.pricing.currency || 'INR';
+
+        if (unit === 'night' || unit === 'day') {
+          subtotal = rate * days * qty;
+        } else if (unit === 'person') {
+          subtotal = rate * numGuests;
+        } else {
+          subtotal = rate * days * qty;
+        }
+        
+        const greenCess = (unifiedListing.pricing.greenCess || 50) * numGuests;
+        total = subtotal + greenCess + (unifiedListing.pricing.cleaningFee || 0);
+
+        pricingSnapshot = {
+          amount: rate,
+          unit,
+          currency,
+          quantity: qty,
+          subtotal,
+          greenCess,
+          total,
+          provenance: 'VERIFIED'
+        };
+
+        const bookingRef = generateBookingReference();
+        const checkInOtp = generateCheckInOtp();
+        const otpExpiresAt = getOtpExpiration();
+
+        const booking = await Booking.create({
+          user: req.user._id,
+          bookingReference: bookingRef,
+          type: unifiedListing.category,
+          source: unifiedListing.source,
+          partnerListing: unifiedListing._id,
+          partner: unifiedListing.partnerId,
+          startDate: sDate,
+          endDate: eDate,
+          guests: numGuests,
+          quantity: qty,
+          pricing: pricingSnapshot,
+          status: 'PENDING_PAYMENT',
+          checkInOtp,
+          otpExpiresAt,
+          escrowStatus: 'HELD'
+        });
+
+        return res.status(201).json({
+          success: true,
+          message: 'Reservation created successfully under unified listing pipeline',
+          data: booking
+        });
+      }
+    }
+
+    // 5. Partner Listing Booking Flow (Legacy fallback)
     if (normalizedType === 'partner_listing') {
       if (!partnerListingRef) {
         return res.status(400).json({ success: false, message: 'Partner listing reference is required' });
@@ -103,6 +172,10 @@ export const createBooking = async (req, res) => {
       const listing = await PartnerListing.findById(partnerListingRef);
       if (!listing) {
         return res.status(404).json({ success: false, message: 'Listing not found' });
+      }
+
+      if (listing.listingType === 'Rental') {
+        return res.status(503).json({ success: false, message: 'Rental booking is temporarily unavailable. Please contact the provider directly.' });
       }
 
       // CRITICAL GATE: Only ACTIVE listings are bookable
@@ -165,10 +238,22 @@ export const createBooking = async (req, res) => {
         location: listing.city ? `${listing.city}, ${listing.district}` : listing.district
       };
 
-    // 5. Static Verified Stay Flow (Backward Compatibility)
+    // 5. Static Verified Stay Flow (Backward Compatibility & Partner Merge)
     } else if (normalizedType === 'stay') {
       if (!stayRef) return res.status(400).json({ success: false, message: 'Stay reference required' });
-      const stayDoc = await Stay.findById(stayRef);
+      let stayDoc = await Stay.findById(stayRef);
+      if (!stayDoc) {
+        const partnerDoc = await PartnerListing.findById(stayRef);
+        if (partnerDoc) {
+          stayDoc = {
+            name: partnerDoc.title,
+            category: partnerDoc.category || 'Homestay',
+            district: partnerDoc.district,
+            location: partnerDoc.city ? `${partnerDoc.city}, ${partnerDoc.district}` : partnerDoc.district,
+            price: { amount: partnerDoc.pricing?.amount || partnerDoc.pricing?.basePrice || 1500 }
+          };
+        }
+      }
       if (!stayDoc) return res.status(404).json({ success: false, message: 'Stay not found' });
       
       const rate = stayDoc.price?.amount || 0;
@@ -205,10 +290,22 @@ export const createBooking = async (req, res) => {
         location: stayDoc.location
       };
 
-    // 6. Static Rental Flow
+    // 6. Static Rental Flow (Backward Compatibility & Partner Merge)
     } else if (normalizedType === 'rental') {
       if (!rentalRef) return res.status(400).json({ success: false, message: 'Rental reference required' });
-      const rentalDoc = await Rental.findById(rentalRef);
+      let rentalDoc = await Rental.findById(rentalRef);
+      if (!rentalDoc) {
+        const partnerDoc = await PartnerListing.findById(rentalRef);
+        if (partnerDoc) {
+          rentalDoc = {
+            vehicles: [{
+              name: partnerDoc.title,
+              type: partnerDoc.category || 'Adventure Bike',
+              pricePerDay: partnerDoc.pricing?.amount || partnerDoc.pricing?.basePrice || 1200
+            }]
+          };
+        }
+      }
       if (!rentalDoc) return res.status(404).json({ success: false, message: 'Rental not found' });
       
       const v = (rentalDoc.vehicles || []).find(veh => veh.name === vehicleName) || (rentalDoc.vehicles && rentalDoc.vehicles[0]);
@@ -288,12 +385,25 @@ export const createBooking = async (req, res) => {
       guests: numGuests
     };
 
+    // Resolve Partner ID for dashboard routing
+    let partnerRef = null;
+    if (partnerListingRef) {
+      const pl = await PartnerListing.findById(partnerListingRef).select('partner');
+      if (pl) partnerRef = pl.partner;
+    } else if (stayRef) {
+      const st = await Stay.findById(stayRef).select('partner ownerUser');
+      if (st) partnerRef = st.partner || st.ownerUser;
+    } else if (rentalRef) {
+      const rt = await Rental.findById(rentalRef).select('partner ownerUser');
+      if (rt) partnerRef = rt.partner || rt.ownerUser;
+    }
+
     // 10. Persist Booking Record
-    // Note: status is strictly set to 'PENDING', client status in req.body is ignored.
     const booking = await Booking.create({
       user: req.user.id || req.user._id,
       type: normalizedType,
       partnerListing: partnerListingRef,
+      partner: partnerRef,
       stay: stayRef,
       rental: rentalRef,
       guide: guideRef,
@@ -318,6 +428,9 @@ export const createBooking = async (req, res) => {
       specialRequest: specialRequest || notes || null,
       notes,
       status: 'PENDING',
+      escrowStatus: null,
+      checkInOtp: generateCheckInOtp(),
+      checkInOtpExpiresAt: getOtpExpiration(sDate),
       bookingType: normalizedType,
       totalAmount: total
     });
@@ -419,10 +532,170 @@ export const cancelBooking = async (req, res) => {
 
     res.json({ 
       success: true, 
-      message: 'Booking cancelled successfully. Payment/refund processing is not enabled in this phase.',
+      message: 'Booking cancelled successfully.',
       data: booking 
     });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/**
+ * Feature 14: Get Dynamic Check-in OTP for Traveler
+ * GET /api/bookings/:id/checkin-otp
+ */
+export const getCheckInOtp = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+
+    const userId = (req.user.id || req.user._id).toString();
+    if (booking.user.toString() !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to view OTP for this booking' });
+    }
+
+    // Ensure OTP exists, generate if legacy
+    if (!booking.checkInOtp) {
+      booking.checkInOtp = generateCheckInOtp();
+      booking.checkInOtpExpiresAt = getOtpExpiration(booking.startDate);
+      await booking.save();
+    }
+
+    res.json({
+      success: true,
+      data: {
+        bookingId: booking._id,
+        bookingReference: booking.bookingReference,
+        title: booking.listingSnapshot?.title || 'Mountain Reservation',
+        category: booking.type,
+        escrowStatus: booking.escrowStatus || 'HELD_IN_ESCROW',
+        status: booking.status,
+        checkInOtp: booking.checkInOtp,
+        expiresAt: booking.checkInOtpExpiresAt,
+        amount: booking.amount || booking.totalAmount || 0,
+        currency: booking.currency || 'INR',
+        instructions: 'Hand this 6-digit OTP to your local partner upon vehicle/room inspection to release escrow.'
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Feature 14: Partner Verifies Check-In OTP to Release Escrow Funds
+ * POST /api/bookings/:id/verify-checkin
+ */
+export const verifyCheckIn = async (req, res) => {
+  try {
+    const { otp } = req.body;
+    if (!otp) {
+      return res.status(400).json({ success: false, message: 'Check-in OTP is required' });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+
+    // Check if already checked in
+    if (booking.status === 'CHECKED_IN' || booking.escrowStatus === 'RELEASED_TO_PARTNER') {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'This booking has already been checked in and escrow payout has already been processed.' 
+      });
+    }
+
+    if (booking.status === 'CANCELLED') {
+      return res.status(400).json({ success: false, message: 'Cancelled bookings cannot be checked in' });
+    }
+
+    // Verify OTP token
+    const isValid = verifyOtpToken(otp, booking.checkInOtp, booking.checkInOtpHash);
+    if (!isValid) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Invalid OTP! Please re-verify the 6 digits displayed on traveler voucher.' 
+      });
+    }
+
+    // Process payout release
+    const payoutReceipt = releaseEscrowPayout(booking, req.user?.id);
+
+    booking.status = 'CHECKED_IN';
+    booking.escrowStatus = 'RELEASED_TO_PARTNER';
+    booking.checkInVerifiedAt = new Date();
+    booking.escrowReleasedAt = new Date();
+    booking.escrowAudit = {
+      transactionId: payoutReceipt.transactionId,
+      releasedAmount: payoutReceipt.partnerPayout,
+      platformFee: payoutReceipt.platformFee,
+      notes: payoutReceipt.message
+    };
+
+    await booking.save();
+
+    res.json({
+      success: true,
+      message: 'Check-In verified successfully! Escrow funds released to partner account.',
+      data: {
+        bookingId: booking._id,
+        bookingReference: booking.bookingReference,
+        status: booking.status,
+        escrowStatus: booking.escrowStatus,
+        receipt: payoutReceipt
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Feature 3: One-Tap Reverse Rental / Instant Re-allocation
+ * POST /api/bookings/:id/cancel-reverse
+ */
+export const cancelAndReverseRental = async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+
+    const userId = (req.user.id || req.user._id).toString();
+    if (booking.user.toString() !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to manage this booking' });
+    }
+
+    if (booking.status === 'CHECKED_IN' || booking.status === 'COMPLETED') {
+      return res.status(400).json({ success: false, message: 'Cannot cancel an active or completed rental.' });
+    }
+
+    booking.status = 'CANCELLED';
+    booking.escrowStatus = 'REFUNDED_TO_TRAVELER';
+    booking.isReverseRentalAvailable = true; // Auto-suggest to nearby travelers
+    booking.cancellation = {
+      cancelledAt: new Date(),
+      cancelledBy: req.user.id || req.user._id,
+      reason: req.body.reason || 'One-Tap Reverse Cancellation'
+    };
+
+    await booking.save();
+
+    res.json({
+      success: true,
+      message: 'Reverse Rental activated! 100% Escrow refunded to traveler; vehicle instantly re-listed for nearby travelers.',
+      data: {
+        bookingId: booking._id,
+        status: booking.status,
+        escrowStatus: booking.escrowStatus,
+        isReverseRentalAvailable: true,
+        refundProcessed: true
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };

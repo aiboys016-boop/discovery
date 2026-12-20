@@ -5,8 +5,10 @@
  */
 
 import express from 'express';
+import fs from 'fs';
 import { protect, partnerOnly } from '../middleware/authMiddleware.js';
 import upload from '../middleware/uploadMiddleware.js';
+import cloudinary from '../config/cloudinary.js';
 import {
   registerPartner,
   getMyPartnerProfile,
@@ -32,7 +34,12 @@ import {
   getPartnerReviews,
   replyToReview,
   uploadListingImages,
-  deleteListingImage
+  deleteListingImage,
+  getPartnerSettlements,
+  getPartnerDocuments,
+  uploadPartnerDocument,
+  deletePartnerDocument,
+  getPartnerActionItems
 } from '../controllers/partnerController.js';
 
 const router = express.Router();
@@ -120,18 +127,68 @@ router.get('/reviews', protect, partnerOnly, getPartnerReviews);
 router.post('/me/reviews/:id/reply', protect, partnerOnly, replyToReview);
 router.post('/reviews/:id/reply', protect, partnerOnly, replyToReview);
 
-// ── 8. Image Upload (Cloudinary Multi-Photo) ────────────────────────
-router.post('/me/upload', protect, partnerOnly, upload.array('images', 10), (req, res) => {
+// ── 8. Image Upload (Cloudinary Multi-Photo with Partner Provenance) ──
+
+// ── 8a. Settlements ─────────────────────────────────────────────────
+router.get('/me/settlements', protect, partnerOnly, getPartnerSettlements);
+router.get('/settlements', protect, partnerOnly, getPartnerSettlements);
+
+// ── 8b. Documents ───────────────────────────────────────────────────
+router.get('/me/documents', protect, partnerOnly, getPartnerDocuments);
+router.get('/documents', protect, partnerOnly, getPartnerDocuments);
+router.post('/me/documents', protect, partnerOnly, (_req, res) => res.status(503).json({ success: false, message: 'Document uploads are temporarily disabled until private storage is configured.' }));
+router.post('/documents', protect, partnerOnly, (_req, res) => res.status(503).json({ success: false, message: 'Document uploads are temporarily disabled until private storage is configured.' }));
+router.delete('/me/documents/:id', protect, partnerOnly, deletePartnerDocument);
+router.delete('/documents/:id', protect, partnerOnly, deletePartnerDocument);
+
+// ── 8c. Action Items ────────────────────────────────────────────────
+router.get('/me/action-items', protect, partnerOnly, getPartnerActionItems);
+router.get('/action-items', protect, partnerOnly, getPartnerActionItems);
+
+// ── 9. Image Upload (Cloudinary Multi-Photo with Partner Provenance) ──
+const handlePartnerUpload = async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ success: false, message: 'No image files uploaded.' });
     }
-    const uploadedImages = req.files.map(f => ({
-      url: f.path,
-      publicId: f.filename,
-      source: 'Partner Upload',
-      alt: f.originalname
-    }));
+
+    const uploadedImages = [];
+
+    for (const file of req.files) {
+      let imageUrl = null;
+      let publicId = null;
+
+      // 1. Cloudinary Direct Upload
+      if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+        try {
+          const result = await cloudinary.uploader.upload(file.path, {
+            folder: `discovery-uttarakhand/partners/${req.user?._id || 'general'}`,
+            public_id: `${Date.now()}-${Math.round(Math.random() * 1e9)}`
+          });
+          imageUrl = result.secure_url;
+          publicId = result.public_id;
+          try { fs.unlinkSync(file.path); } catch (_) {}
+        } catch (cErr) {
+          console.warn('[Cloudinary] Upload failed, falling back to local:', cErr.message);
+        }
+      }
+
+      // 2. Local Fallback with canonical public URL
+      if (!imageUrl) {
+        const host = req.get('host');
+        const protocol = req.protocol;
+        imageUrl = `${protocol}://${host}/uploads/${file.filename}`;
+        publicId = file.filename;
+      }
+
+      uploadedImages.push({
+        url: imageUrl,
+        publicId,
+        source: 'PARTNER_UPLOADED',
+        alt: file.originalname || 'Partner Property Photo'
+      });
+    }
+
     res.status(200).json({
       success: true,
       data: uploadedImages,
@@ -141,28 +198,10 @@ router.post('/me/upload', protect, partnerOnly, upload.array('images', 10), (req
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
-});
-router.post('/upload', protect, partnerOnly, upload.array('images', 10), (req, res) => {
-  try {
-    if (!req.files || req.files.length === 0) {
-      return res.status(400).json({ success: false, message: 'No image files uploaded.' });
-    }
-    const uploadedImages = req.files.map(f => ({
-      url: f.path,
-      publicId: f.filename,
-      source: 'Partner Upload',
-      alt: f.originalname
-    }));
-    res.status(200).json({
-      success: true,
-      data: uploadedImages,
-      urls: uploadedImages.map(img => img.url),
-      message: `${uploadedImages.length} image(s) uploaded successfully.`
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
+};
+
+router.post('/me/upload', protect, partnerOnly, upload.array('images', 10), handlePartnerUpload);
+router.post('/upload', protect, partnerOnly, upload.array('images', 10), handlePartnerUpload);
 
 export default router;
 

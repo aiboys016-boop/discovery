@@ -9,6 +9,20 @@ import PartnerListing from '../models/PartnerListing.js';
 import VerificationAuditLog from '../models/VerificationAuditLog.js';
 import web3Service from '../services/web3Service.js';
 import { generateSalt, buildListingCanonicalPayload, computeListingVerificationHash } from '../services/cryptoService.js';
+import { cacheDelPattern } from '../config/redis.js';
+
+const invalidateListingCaches = async () => {
+  try {
+    await Promise.allSettled([
+      cacheDelPattern('rentals:*'),
+      cacheDelPattern('stays:*'),
+      cacheDelPattern('marketplace:*'),
+      cacheDelPattern('destinations:*')
+    ]);
+  } catch (err) {
+    console.warn('[AdminVerification] Cache invalidation notice:', err.message);
+  }
+};
 
 /**
  * List all registered partners
@@ -18,6 +32,24 @@ export const getAllPartners = async (req, res) => {
   try {
     const partners = await Partner.find({}).populate('user', 'name email phone').sort({ createdAt: -1 });
     res.status(200).json({ success: true, count: partners.length, data: partners });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Delete a partner profile
+ * DELETE /api/admin/partners/:id
+ */
+export const deletePartner = async (req, res) => {
+  try {
+    const partner = await Partner.findByIdAndDelete(req.params.id);
+    if (!partner) {
+      return res.status(404).json({ success: false, message: 'Partner not found.' });
+    }
+    // Also remove associated partner listings
+    await PartnerListing.deleteMany({ partner: req.params.id });
+    res.status(200).json({ success: true, message: 'Partner and associated listings removed successfully.' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -124,6 +156,7 @@ export const verifyListing = async (req, res) => {
 
       // On confirmation, activate listing and record proof
       listing.status = 'ACTIVE';
+      listing.isActive = true;
       listing.verifiedAt = now;
       listing.web3Sync.syncStatus = 'CONFIRMED';
       listing.web3Sync.onChainStatus = 'ACTIVE';
@@ -135,14 +168,26 @@ export const verifyListing = async (req, res) => {
       listing.web3Sync.attestedVersion = onChainResult.attestedVersion;
       listing.web3Sync.lastSyncedAt = now;
     } catch (web3Err) {
-      // Fail-safe semantics: listing remains VERIFIED, syncStatus FAILED, booking blocked
+      // Fail-safe semantics: if blockchain is disabled/unavailable, activate immediately off-chain.
+      // If blockchain IS required, keep as VERIFIED (pending manual activation).
       console.warn('[AdminVerification] On-chain attestation failed:', web3Err.message);
-      listing.status = 'VERIFIED';
-      listing.web3Sync.syncStatus = 'FAILED';
-      listing.web3Sync.lastSyncError = web3Err.message;
+      const blockchainRequired = process.env.BLOCKCHAIN_ENABLED === 'true';
+      if (!blockchainRequired) {
+        // Off-chain fast path: admin approval is sufficient to go live
+        listing.status = 'ACTIVE';
+        listing.isActive = true;
+        listing.verifiedAt = now;
+        listing.web3Sync.syncStatus = 'FAILED';
+        listing.web3Sync.lastSyncError = `[Off-chain approved] ${web3Err.message}`;
+      } else {
+        listing.status = 'VERIFIED';
+        listing.web3Sync.syncStatus = 'FAILED';
+        listing.web3Sync.lastSyncError = web3Err.message;
+      }
     }
 
     await listing.save();
+    await invalidateListingCaches();
 
     // Create immutable audit log entry
     await VerificationAuditLog.create({
@@ -171,6 +216,54 @@ export const verifyListing = async (req, res) => {
 };
 
 /**
+ * Admin Activate Listing
+ * POST /api/admin/listings/:id/activate
+ * Allowed transition: VERIFIED -> ACTIVE
+ */
+export const activateListing = async (req, res) => {
+  try {
+    const listing = await PartnerListing.findById(req.params.id);
+    if (!listing) {
+      return res.status(404).json({ success: false, message: 'Listing not found.' });
+    }
+
+    if (listing.status !== 'VERIFIED') {
+      return res.status(400).json({
+        success: false,
+        message: `Illegal state transition: Only VERIFIED listings can be activated. Current: [${listing.status}]`
+      });
+    }
+
+    const previousStatus = listing.status;
+    listing.status = 'ACTIVE';
+    listing.isActive = true;
+    await listing.save();
+    await invalidateListingCaches();
+
+    await VerificationAuditLog.create({
+      admin: req.user._id,
+      targetType: 'PartnerListing',
+      targetId: listing._id,
+      action: 'PUBLISH',
+      previousStatus,
+      newStatus: 'ACTIVE',
+      reason: req.body.notes || 'Listing activated for public discovery by administrator.',
+      verificationVersion: listing.verificationVersion || 1,
+      decisionSource: 'MANUAL_ADMIN_REVIEW'
+    });
+
+    res.status(200).json({
+      success: true,
+      data: listing,
+      message: 'Listing successfully activated for public discovery.'
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+/**
  * Admin Suspend Listing
  * POST /api/admin/listings/:id/suspend
  */
@@ -194,6 +287,7 @@ export const suspendListing = async (req, res) => {
     }
 
     await listing.save();
+    await invalidateListingCaches();
 
     await VerificationAuditLog.create({
       admin: req.user._id,
@@ -236,6 +330,7 @@ export const revokeListing = async (req, res) => {
     }
 
     await listing.save();
+    await invalidateListingCaches();
 
     await VerificationAuditLog.create({
       admin: req.user._id,

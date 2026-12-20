@@ -1,24 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
+import api from '../api/api';
 import Navbar from '../components/Navbar';
 import { 
   ShieldCheck, 
   AlertTriangle, 
   XCircle, 
-  Clock, 
   QrCode, 
   ChevronLeft, 
   CheckCircle2, 
-  ExternalLink,
   Printer,
-  Car,
-  Building,
   Lock,
   Layers
 } from 'lucide-react';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export default function VerificationProofPage() {
   const { id, vehicleNumber } = useParams();
@@ -30,30 +24,32 @@ export default function VerificationProofPage() {
   const targetIdentifier = vehicleNumber || id;
 
   useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
     const fetchProof = async () => {
       setLoading(true);
       setError(null);
       try {
         const endpoint = isVehicle 
-          ? `${API_BASE}/verification/inspect/vehicle/${vehicleNumber}`
-          : `${API_BASE}/verification/inspect/listing/${id}`;
+          ? `/verification/inspect/vehicle/${encodeURIComponent(vehicleNumber)}`
+          : `/verification/inspect/listing/${encodeURIComponent(id)}`;
 
-        const res = await axios.get(endpoint);
+        const res = await api.get(endpoint, { timeout: 15000, signal: controller.signal });
+        if (!active) return;
         if (res.data?.success) {
           setData(res.data.data);
         } else {
           setError(res.data?.message || 'Verification proof could not be retrieved.');
         }
       } catch (err) {
-        setError(err.response?.data?.message || 'Unable to connect to verification service.');
+        if (active) setError(err.response?.data?.message || 'Unable to connect to verification service.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (targetIdentifier) {
-      fetchProof();
-    }
+    if (targetIdentifier) fetchProof();
+    return () => { active = false; controller.abort(); };
   }, [id, vehicleNumber, isVehicle, targetIdentifier]);
 
   const handlePrint = () => {

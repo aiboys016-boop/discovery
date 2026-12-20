@@ -20,7 +20,8 @@ const agentRateLimiter = rateLimit({
     message: "Rate limit exceeded: Maximum 20 AI Copilot requests per 15-minute window. Please wait and try again."
   },
   // Use req.ip which respects Express trust proxy setting (set in server.js)
-  keyGenerator: (req) => req.ip
+  keyGenerator: (req) => req.ip,
+  validate: { keyGeneratorIpFallback: false }
 });
 
 // Message length guard

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Phone, ShieldCheck, Star } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import FavoriteButton from './FavoriteButton';
 
 const GuideCard = ({ guide }) => {
@@ -45,9 +45,7 @@ const GuideCard = ({ guide }) => {
           )}
           
           <div className="flex flex-col min-w-0">
-            <span className="flex items-center gap-1 text-[10px] font-bold text-forest-green uppercase tracking-wider mb-0.5">
-              <ShieldCheck size={12} /> Govt. Verified
-            </span>
+            <span className="text-[10px] font-bold text-forest-green uppercase tracking-wider mb-0.5">Guide listing</span>
             <h3 className="text-base font-black text-text-dark leading-tight truncate m-0 font-display">
               {guide.name}
             </h3>

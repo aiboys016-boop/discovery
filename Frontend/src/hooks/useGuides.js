@@ -9,6 +9,7 @@ export const useGuides = () => {
   const fetchGuides = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await getGuides();
       if (res.success) {
         setGuides(res.data);

@@ -2,7 +2,11 @@ import React from 'react';
 import { useMapStore } from '../../store/mapStore';
 import { MdStar, MdTerrain, MdLuggage, MdCheck } from 'react-icons/md';
 
+import { getCardImages, getHimalayanFallbackImage } from '../../utils/imageHelpers';
+import { useFreshImage } from '../../utils/images';
+
 export default function DestinationCard({ destination }) {
+  const [imageLoaded, setImageLoaded] = React.useState(false);
   const { 
     selectedDestination, 
     setSelectedDestination, 
@@ -13,6 +17,13 @@ export default function DestinationCard({ destination }) {
 
   const isSelected = selectedDestination?.id === destination.id;
   const isAdded = tripDestinations.some((d) => d.id === destination.id);
+  const images = getCardImages(destination);
+  const rawDbImage = (typeof destination.coverImage === 'string' && destination.coverImage) 
+    ? destination.coverImage 
+    : (destination.coverImage?.url || destination.image || destination.imageUrl || images[0]);
+  const baseFallback = rawDbImage || getHimalayanFallbackImage(destination);
+  const freshImage = useFreshImage(destination.slug || destination.name, baseFallback);
+  const displayImage = rawDbImage || freshImage;
 
   return (
     <div
@@ -24,18 +35,24 @@ export default function DestinationCard({ destination }) {
       } backdrop-blur-xl group`}
     >
       {/* Hero Image */}
-      <div className="relative h-32 w-full overflow-hidden">
+      <div className="relative h-32 w-full overflow-hidden bg-slate-800">
+        {!imageLoaded && (
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 animate-pulse" />
+        )}
         <img
-          src={destination.image}
+          src={displayImage}
           alt={destination.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onLoad={() => setImageLoaded(true)}
+          onError={(e) => {
+            e.target.onerror = null;
+            e.target.src = getHimalayanFallbackImage(destination);
+            setImageLoaded(true);
+          }}
+          className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-500 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-black/30" />
-
-        {/* Category Chip */}
-        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-950/80 text-amber-300 border border-amber-500/30 backdrop-blur-md">
-          {destination.category.replace('_', ' ')}
-        </span>
 
         {/* Rating */}
         <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950/80 text-amber-400 border border-amber-500/30 backdrop-blur-md flex items-center gap-1">

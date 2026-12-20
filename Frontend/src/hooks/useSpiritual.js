@@ -9,6 +9,7 @@ export const useSpiritualPlaces = () => {
   const fetchPlaces = async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await getSpiritualPlaces();
       if (res.success) {
         setPlaces(res.data);

@@ -1,70 +1,21 @@
-import React, { useState, useMemo } from 'react';
+import { useSlowLoading } from '../hooks/useSlowLoading';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, MapPin, Search } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import SpiritualCard from '../components/SpiritualCard';
-import CategoryHero from '../components/CategoryHero';
-import Pagination from '../components/common/Pagination';
 import { useSpiritualPlaces } from '../hooks/useSpiritual';
+import { getCardImages } from '../utils/imageHelpers';
+import './spiritual-editorial.css';
 
-const ITEMS_PER_PAGE = 12;
-
-const Spiritual = () => {
-  const { places, loading, error } = useSpiritualPlaces();
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const totalPages = Math.ceil(places.length / ITEMS_PER_PAGE);
-
-  const paginatedPlaces = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return places.slice(start, start + ITEMS_PER_PAGE);
-  }, [places, currentPage]);
-
-  return (
-    <div className="min-h-screen flex flex-col pt-32">
-      <Navbar />
-      
-      <main className="flex-grow flex flex-col">
-        <CategoryHero 
-          title="Spiritual & Sacred Uttarakhand"
-          subtitle="Explore the sacred places, ancient temples and spiritual journeys of the Himalayas."
-          bgImage="https://images.unsplash.com/photo-1627882672776-8803eb6dfb92?q=80&w=2000&auto=format&fit=crop"
-        />
-        
-        <section className="py-12 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
-          <div id="spiritual-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 scroll-mt-24">
-            {loading ? (
-              <div className="col-span-full text-center py-12">
-                <p className="text-muted-text text-lg font-bold">Loading spiritual places...</p>
-              </div>
-            ) : error ? (
-              <div className="col-span-full text-center py-12">
-                <p className="text-red-500 text-lg font-bold">{error}</p>
-              </div>
-            ) : paginatedPlaces.length > 0 ? (
-              paginatedPlaces.map(item => (
-                <SpiritualCard key={item._id || item.slug} item={item} />
-              ))
-            ) : (
-              <div className="col-span-full text-center py-12">
-                <p className="text-muted-text text-lg">No spiritual places found.</p>
-              </div>
-            )}
-          </div>
-
-          {!loading && !error && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              scrollTargetId="spiritual-grid"
-            />
-          )}
-        </section>
-      </main>
-
-      <Footer />
-    </div>
-  );
-};
-
-export default Spiritual;
+export default function Spiritual() {
+  const { places, loading, error, refetch } = useSpiritualPlaces();
+  const slowLoading = useSlowLoading(loading);
+  const [query, setQuery] = useState('');
+  const [visible, setVisible] = useState(12);
+  const filtered = useMemo(() => { const q = query.trim().toLowerCase(); return places.filter(item => !q || [item.name,item.district,item.region,item.category].some(value => String(value || '').toLowerCase().includes(q))); }, [places, query]);
+  return <div className="spiritual-page"><Navbar/><main><section className="spiritual-hero"><div><p>FAITH · HERITAGE · HIMALAYAS</p><h1>Journeys of<br/><em>the spirit.</em></h1><span>From ancient temples to quiet mountain shrines, discover places of faith and the stories that surround them.</span><a href="#sacred-places">Explore sacred places <ArrowRight size={16}/></a></div><div className="spiritual-hero-note"><span>UTTARAKHAND, INDIA</span><strong>Travel with curiosity.<br/>Visit with respect.</strong></div></section>
+    <section className="spiritual-content" id="sacred-places"><div className="spiritual-heading"><div><p>THE SACRED LANDSCAPE</p><h2>Places with a story to tell.</h2><span>Explore the temples and sacred places in our collection.</span></div><Link to="/map?category=spiritual">Explore on the map <ArrowRight size={15}/></Link></div><div className="spiritual-tools"><label><Search size={17}/><span className="sr-only">Search sacred places</span><input value={query} onChange={e => {setQuery(e.target.value);setVisible(12);}} placeholder="Search by name or district"/></label><span>{loading ? 'Loading places…' : `${filtered.length} places`}</span></div>
+    {loading ? <div className="spiritual-state" role="status">{slowLoading ? 'The places service is taking longer than usual. Please wait…' : 'Loading sacred places…'}</div> : error ? <div className="spiritual-state" role="alert"><strong>We couldn’t load these places.</strong><p>Please try again in a moment.</p><button onClick={refetch}>Try again</button></div> : filtered.length === 0 ? <div className="spiritual-state"><strong>No places found.</strong><p>Try another name or district.</p><button onClick={() => setQuery('')}>Clear search</button></div> : <><div className="spiritual-grid">{filtered.slice(0,visible).map(item => {const image = getCardImages(item)[0]; const src = typeof image === 'string' ? image : image?.url; return <article className="sacred-card" key={item._id || item.slug}><Link to={`/spiritual/${encodeURIComponent(item.slug || item._id)}`}><div className="sacred-image">{src && <img src={src} alt="" loading="lazy"/>}<span>{item.category || 'Sacred place'}</span></div><div className="sacred-copy"><p><MapPin size={13}/>{[item.district,item.region].filter(Boolean).join(', ') || 'Uttarakhand'}</p><h3>{item.name}</h3><div>{item.shortDescription || item.description || 'Discover this sacred place in Uttarakhand.'}</div><strong>Explore this place <ArrowRight size={15}/></strong></div></Link></article>})}</div>{visible < filtered.length && <button className="spiritual-more" onClick={() => setVisible(n => n+12)}>Show more places</button>}</>}
+    <div className="spiritual-note"><strong>A thoughtful visit</strong><span>Local customs, access and opening times can change. Check locally before travelling and respect the community and place.</span></div></section></main><Footer/></div>;
+}

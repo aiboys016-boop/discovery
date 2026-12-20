@@ -357,5 +357,139 @@ export const useMapStore = create((set, get) => ({
   toggleTripPlanner: (forceOpen) =>
     set((state) => ({
       isTripPlannerOpen: forceOpen !== undefined ? forceOpen : !state.isTripPlannerOpen
-    }))
+    })),
+
+  // Smart "Add to Trip" Modal State
+  addToTripModalItem: null,
+  openAddToTripModal: (item) => set({ addToTripModalItem: item }),
+  closeAddToTripModal: () => set({ addToTripModalItem: null }),
+
+  // Global Toast System
+  globalToast: null,
+  showToast: (message, actionText = null, actionLink = null) => {
+    const toast = { id: Date.now(), message, actionText, actionLink };
+    set({ globalToast: toast });
+    setTimeout(() => {
+      if (get().globalToast?.id === toast.id) {
+        set({ globalToast: null });
+      }
+    }, 4500);
+  },
+  clearToast: () => set({ globalToast: null }),
+
+  // Add Item to a specific day in active trip
+  addItemToTripDay: (dayIndex, item) => {
+    let session = get().activeTripSession;
+    const destName = item.location || item.city || item.district || 'Uttarakhand';
+
+    if (!session || !session.dayPlans || session.dayPlans.length === 0) {
+      session = {
+        tripId: 'TRIP-' + Date.now().toString(36).toUpperCase(),
+        destination: { name: destName, district: item.district || 'Uttarakhand' },
+        startingLocation: { name: 'Dehradun, Uttarakhand' },
+        duration: '3 Days',
+        pace: 'Balanced',
+        transport: 'By Car',
+        travelers: '2 Travelers',
+        status: 'Active',
+        dayPlans: [
+          {
+            dayNumber: 1,
+            title: `Day 1: Arrival & Transfer to ${destName}`,
+            description: `Check-in, settle down, and explore nearby scenic trails.`,
+            activities: [],
+            stays: [],
+            rentals: []
+          },
+          {
+            dayNumber: 2,
+            title: `Day 2: ${destName} Sightseeing & Experiences`,
+            description: `Full day exploration of key attractions and local viewpoints.`,
+            activities: [],
+            stays: [],
+            rentals: []
+          },
+          {
+            dayNumber: 3,
+            title: `Day 3: Mountain Vistas & Return Journey`,
+            description: `Morning sunrise, local souvenirs, and return transfer.`,
+            activities: [],
+            stays: [],
+            rentals: []
+          }
+        ]
+      };
+    }
+
+    const updatedDays = [...(session.dayPlans || [])];
+    const targetIdx = Math.max(0, Math.min(dayIndex, updatedDays.length - 1));
+    
+    if (!updatedDays[targetIdx]) {
+      updatedDays[targetIdx] = {
+        dayNumber: targetIdx + 1,
+        title: `Day ${targetIdx + 1}: Mountain Exploration`,
+        description: 'Scheduled mountain activities and experiences.',
+        activities: [],
+        stays: [],
+        rentals: []
+      };
+    }
+
+    const targetDay = { ...updatedDays[targetIdx] };
+    const itemType = (item.type || item.itemType || 'activity').toLowerCase();
+
+    const itemId = item._id || item.id || item.place_id || item.name;
+    const isAlreadyAdded = (list) => (list || []).some(existing => 
+      (existing._id && existing._id === itemId) || 
+      (existing.id && existing.id === itemId) || 
+      (existing.place_id && existing.place_id === itemId) ||
+      (existing.name && existing.name.toLowerCase() === (item.name || '').toLowerCase())
+    );
+
+    if (itemType === 'stay' || itemType === 'hotel' || itemType === 'homestay') {
+      if (isAlreadyAdded(targetDay.stays)) {
+        get().showToast(`"${item.name}" is already in ${targetDay.title?.split(':')[0] || 'your trip'}!`);
+        set({ addToTripModalItem: null });
+        return;
+      }
+      targetDay.stays = [...(targetDay.stays || []), item];
+    } else if (itemType === 'rental' || itemType === 'car' || itemType === 'bike') {
+      if (isAlreadyAdded(targetDay.rentals)) {
+        get().showToast(`"${item.name}" is already reserved for ${targetDay.title?.split(':')[0] || 'your trip'}!`);
+        set({ addToTripModalItem: null });
+        return;
+      }
+      targetDay.rentals = [...(targetDay.rentals || []), item];
+    } else {
+      if (isAlreadyAdded(targetDay.activities)) {
+        get().showToast(`"${item.name}" is already added to ${targetDay.title?.split(':')[0] || 'your trip'}!`);
+        set({ addToTripModalItem: null });
+        return;
+      }
+      const totalActivities = (targetDay.activities || []).length;
+      if (totalActivities >= 8) {
+        get().showToast(`Day limit reached (8 stops max). Keep time to rest!`);
+        set({ addToTripModalItem: null });
+        return;
+      }
+      targetDay.activities = [...(targetDay.activities || []), item];
+    }
+
+    updatedDays[targetIdx] = targetDay;
+    const updatedSession = { ...session, dayPlans: updatedDays };
+
+    set({ activeTripSession: updatedSession, addToTripModalItem: null });
+    try {
+      localStorage.setItem('discovery_active_trip', JSON.stringify(updatedSession));
+    } catch (e) {
+      console.warn('Failed to save updated trip session:', e);
+    }
+
+    const dayLabel = targetDay.title ? targetDay.title.split(':')[0] : `Day ${targetIdx + 1}`;
+    get().showToast(
+      `Added "${item.name}" to ${dayLabel} Itinerary`,
+      'View Itinerary →',
+      updatedSession.tripId || updatedSession._id ? `/my-trip/${updatedSession.tripId || updatedSession._id}` : '/my-trip'
+    );
+  }
 }));

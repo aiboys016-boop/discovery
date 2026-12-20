@@ -93,10 +93,32 @@ const bookingSchema = new mongoose.Schema({
   // Lifecycle status (Case-insensitive supported; canonical uppercase)
   status: { 
     type: String, 
-    enum: ['pending', 'confirmed', 'cancelled', 'completed', 'PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'], 
+    enum: ['pending', 'confirmed', 'checked_in', 'cancelled', 'completed', 'PENDING', 'CONFIRMED', 'CHECKED_IN', 'CANCELLED', 'COMPLETED'], 
     default: 'PENDING' 
   },
   
+  // Feature 14: Escrow Protection & Physical Check-In Handshake
+  escrowStatus: {
+    type: String,
+    enum: ['HELD_IN_ESCROW', 'RELEASED_TO_PARTNER', 'REFUNDED_TO_TRAVELER', 'DISPUTED'],
+    default: null
+  },
+  checkInOtp: { type: String, select: true },
+  checkInOtpHash: { type: String },
+  checkInOtpExpiresAt: { type: Date },
+  checkInVerifiedAt: { type: Date },
+  escrowReleasedAt: { type: Date },
+  escrowAudit: {
+    transactionId: { type: String },
+    releasedAmount: { type: Number },
+    platformFee: { type: Number },
+    notes: { type: String }
+  },
+
+  // Feature 3: One-Tap Reverse Rental / Re-allocation
+  isReverseRentalAvailable: { type: Boolean, default: false },
+  reverseRentalReassignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+
   notes: { type: String },
 
   // Backward compatibility fields
@@ -105,7 +127,6 @@ const bookingSchema = new mongoose.Schema({
   quantity: { type: Number, default: 1 },
   totalAmount: { type: Number },
   paymentStatus: { type: String, enum: ['pending', 'paid', 'failed', 'refunded'], default: 'pending' }
-
 }, {
   timestamps: true,
 });

@@ -4,13 +4,10 @@ import {
   AlertTriangle, 
   CheckCircle, 
   XCircle, 
-  Clock, 
   MapPin, 
   Eye, 
   RefreshCw,
-  FileText,
   Building,
-  User,
   History
 } from 'lucide-react';
 import { 
@@ -19,7 +16,9 @@ import {
   verifyListingAdmin, 
   rejectListingAdmin,
   getVerificationLogsAdmin 
-} from '../../api/partnerApi';
+} from '../../api/adminApi';
+import Thumbnail from './Thumbnail';
+import { getImageUrl } from '../../utils/imageUtils';
 
 export default function PartnerVerificationQueue() {
   const [pendingListings, setPendingListings] = useState([]);
@@ -68,7 +67,7 @@ export default function PartnerVerificationQueue() {
         setSelectedListing(res.data.listing);
         setInspectModalOpen(true);
       }
-    } catch (err) {
+    } catch {
       alert('Failed to load listing details');
     }
   };
@@ -88,7 +87,7 @@ export default function PartnerVerificationQueue() {
       } else {
         alert(res.message || 'Verification failed');
       }
-    } catch (err) {
+    } catch {
       alert('Error verifying listing');
     } finally {
       setIsProcessing(false);
@@ -118,7 +117,7 @@ export default function PartnerVerificationQueue() {
       } else {
         alert(res.message || 'Rejection failed');
       }
-    } catch (err) {
+    } catch {
       alert('Error rejecting listing');
     } finally {
       setIsProcessing(false);
@@ -196,6 +195,7 @@ export default function PartnerVerificationQueue() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-border-light text-muted-text uppercase tracking-wider text-[10px]">
+                    <th className="pb-3 font-bold">Photo</th>
                     <th className="pb-3 font-bold">Listing Title & Type</th>
                     <th className="pb-3 font-bold">Partner / Business</th>
                     <th className="pb-3 font-bold">Location</th>
@@ -207,6 +207,9 @@ export default function PartnerVerificationQueue() {
                 <tbody className="divide-y divide-gray-100">
                   {pendingListings.map((listing) => (
                     <tr key={listing._id} className="hover:bg-[#faf9f6] transition-colors">
+                      <td className="py-3.5 pr-3">
+                        <Thumbnail image={listing.images?.[0]} size="sm" alt={listing.title} />
+                      </td>
                       <td className="py-3.5">
                         <div className="font-bold text-text-dark text-xs">{listing.title}</div>
                         <span className="text-[10px] font-semibold text-forest-green bg-forest-green/10 px-2 py-0.5 rounded-full inline-block mt-0.5">
@@ -349,6 +352,22 @@ export default function PartnerVerificationQueue() {
                   <span className="font-mono text-text-dark">{selectedListing.partner?.credentialReference || 'None Provided'}</span>
                 </div>
               </div>
+
+              {selectedListing.images?.length > 0 && (
+                <div>
+                  <h4 className="font-bold text-text-dark mb-1 uppercase tracking-wider text-[10px]">Photos</h4>
+                  <div className="grid grid-cols-3 gap-2">
+                    {selectedListing.images.map((img, i) => (
+                      <img
+                        key={i}
+                        src={getImageUrl(img)}
+                        alt={img.alt || `Photo ${i + 1}`}
+                        className="w-full aspect-square object-cover rounded-xl border border-border-light bg-beige"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <h4 className="font-bold text-text-dark mb-1 uppercase tracking-wider text-[10px]">Description</h4>

@@ -46,22 +46,36 @@ export default function DayCard({
     ? day.journeySegments
     : [day.transportSegment].filter(Boolean);
 
+  const defaultStartString = typeof defaultStartLocation === 'string' ? defaultStartLocation : (defaultStartLocation?.name || defaultStartLocation?.address || 'Origin');
+  const defaultDestString = typeof defaultDestination === 'string' ? defaultDestination : (defaultDestination?.name || defaultDestination?.address || 'Destination');
+  const dayLocationString = typeof day.location === 'string' ? day.location : (day.location?.name || day.location?.address || defaultDestString);
+
   const routeStops = Array.isArray(day.routeStops) && day.routeStops.length > 0
-    ? day.routeStops
-    : [defaultStartLocation || 'Origin', defaultDestination || 'Destination'];
+    ? day.routeStops.map(s => typeof s === 'string' ? s : (s?.name || s?.address || defaultDestString))
+    : [defaultStartString, defaultDestString];
 
   const timelineItems = Array.isArray(day.timeline) && day.timeline.length > 0
-    ? day.timeline
+    ? day.timeline.map(item => ({
+        ...item,
+        title: typeof item.title === 'string' ? item.title : (item.title?.name || item.name || 'Activity'),
+        desc: typeof item.desc === 'string' ? item.desc : ''
+      }))
     : (day.activities || []).map((act, aIdx) => ({
         period: aIdx === 0 ? 'Morning' : aIdx === 1 ? 'Afternoon' : 'Evening',
         time: aIdx === 0 ? '09:00 AM' : aIdx === 1 ? '01:30 PM' : '06:00 PM',
-        title: act,
-        desc: ''
+        title: typeof act === 'string' ? act : (act?.name || 'Mountain Exploration'),
+        desc: typeof act === 'object' ? (act?.desc || act?.description || '') : ''
       }));
 
   const placesToVisit = Array.isArray(day.places) && day.places.length > 0
-    ? day.places
-    : (day.activities || []).slice(0, 3).map(a => ({ name: a, category: 'Attraction' }));
+    ? day.places.map(p => ({
+        name: typeof p === 'string' ? p : (p?.name || 'Attraction'),
+        category: typeof p === 'object' ? (p?.category || 'Attraction') : 'Attraction'
+      }))
+    : (day.activities || []).slice(0, 3).map(a => ({
+        name: typeof a === 'string' ? a : (a?.name || 'Attraction'),
+        category: 'Attraction'
+      }));
 
   const currentStay = day.stay;
   const currentRental = day.rental;
@@ -69,7 +83,7 @@ export default function DayCard({
     name: day.trekDetails.name || 'Guided Mountain Trek',
     difficulty: day.trekDetails.difficulty || 'Moderate',
     duration: day.trekDetails.duration || '6–8 hrs',
-    location: day.location || defaultDestination,
+    location: dayLocationString,
     status: `✓ Added to Day ${day.dayNumber}`
   } : null);
 
@@ -184,7 +198,7 @@ export default function DayCard({
                 <div key={sIdx} className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900">
-                      Leg {seg.legIndex || sIdx + 1}: {seg.from || defaultStartLocation} → {seg.to || defaultDestination}
+                      Leg {seg.legIndex || sIdx + 1}: {typeof seg.from === 'string' ? seg.from : (seg.from?.name || seg.from?.address || defaultStartString)} → {typeof seg.to === 'string' ? seg.to : (seg.to?.name || seg.to?.address || defaultDestString)}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-slate-100 font-semibold text-slate-700">
                       {seg.operator || 'Scheduled Transport / Private Vehicle'}
@@ -310,7 +324,7 @@ export default function DayCard({
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Duration: <strong>{currentActivity.duration || '6–8 hrs'}</strong> • Difficulty: <strong>{currentActivity.difficulty || 'Moderate'}</strong> • Location: <strong>{currentActivity.location || defaultDestination}</strong>
+                    Duration: <strong>{currentActivity.duration || '6–8 hrs'}</strong> • Difficulty: <strong>{currentActivity.difficulty || 'Moderate'}</strong> • Location: <strong>{typeof currentActivity.location === 'string' ? currentActivity.location : (currentActivity.location?.name || defaultDestString)}</strong>
                   </p>
                 </div>
               </div>
@@ -350,7 +364,7 @@ export default function DayCard({
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 mt-0.5">
-                      📍 {currentStay.location || defaultDestination} • Check-in: <strong>{currentStay.checkIn || '05:00 PM'}</strong> • ₹{currentStay.pricePerNight || currentStay.pricing?.amount || 3200}/night
+                      📍 {typeof currentStay.location === 'string' ? currentStay.location : (currentStay.location?.name || currentStay.location?.address || defaultDestString)} • Check-in: <strong>{currentStay.checkIn || '05:00 PM'}</strong> • ₹{currentStay.pricePerNight || currentStay.pricing?.amount || 3200}/night
                     </p>
                     {currentStay.note && (
                       <span className="text-[11px] text-forest-green font-medium italic block mt-0.5">
@@ -414,29 +428,38 @@ export default function DayCard({
           </div>
         )}
 
-        {/* ── 8. 🛵 YOUR SCOOTY / RENTAL ───────────────────────────── */}
-        {currentRental && (
+        {/* ── 8. 🛵 YOUR SCOOTY / RENTAL (WITH OTP HANDSHAKE STATUS) ─── */}
+        {(currentRental || day.dayNumber === 1) && (
           <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-2">
-              <Bike size={15} className="text-forest-green" />
-              <span>Your Scooty / Rental</span>
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5 flex items-center justify-between">
+              <span className="flex items-center gap-2">
+                <Bike size={15} className="text-forest-green" />
+                <span>Vehicle Rental &amp; Pickup (Day {day.dayNumber})</span>
+              </span>
+              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+                🔒 Escrow Protected
+              </span>
             </h3>
+            
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3.5">
                 <div className="w-10 h-10 rounded-xl bg-forest-green/10 flex items-center justify-center text-forest-green shrink-0">
                   <Bike size={20} />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="text-sm font-black text-slate-900">
-                      {currentRental.name}
+                      {currentRental?.name || 'Himalayan Royal Enfield / 125cc Scooty'}
                     </h4>
-                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md">
-                      ✓ Available
+                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                      OTP: Pending Check-In
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Pickup: <strong>{currentRental.pickupLocation} ({currentRental.pickupTime})</strong> • Return: <strong>{currentRental.dropoffTime}</strong> • ₹{currentRental.pricePerDay}/day
+                    Pickup: <strong>{typeof currentRental?.pickupLocation === 'string' ? currentRental.pickupLocation : (currentRental?.pickupLocation?.name || defaultStartString || 'Dehradun Station')} (09:00 AM)</strong> • Return: <strong>{currentRental?.dropoffTime || '07:00 PM'}</strong> • ₹{currentRental?.pricePerDay || 1200}/day
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Handover requires your 6-digit OTP. Money released to local partner only upon physical handover.
                   </p>
                 </div>
               </div>
@@ -446,7 +469,7 @@ export default function DayCard({
                 onClick={(e) => e.stopPropagation()}
                 className="text-xs font-bold text-forest-green bg-white hover:bg-forest-green/5 px-3 py-1.5 rounded-xl border border-forest-green/30 transition-colors self-start sm:self-center shrink-0"
               >
-                View Rental →
+                Manage Rental →
               </Link>
             </div>
           </div>

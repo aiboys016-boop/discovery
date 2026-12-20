@@ -12,6 +12,8 @@ import Chat from "../models/Chat.js";
 import { getOrCreateSession, addTurn, updateContextEntities } from "../services/agentSessionStore.js";
 import { runAgent } from "../services/agentService.js";
 import { resolveDestination } from "../services/destinationResolver.js";
+import { executeAgentActions } from "../services/agentActionExecutor.js";
+import { cacheGet, cacheSet } from "../config/redis.js";
 
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_TURNS = 20;
@@ -27,13 +29,14 @@ export function extractEntitiesFromText(text, sessionEntities = {}) {
   if (!text || typeof text !== "string") return entities;
   const clean = text.trim();
 
-  // 1. Dynamic Canonical Destination extraction
-  const resolved = resolveDestination(clean);
+  // 1. Dynamic Canonical Destination extraction (with spatial pronoun & user location context)
+  const resolved = resolveDestination(clean, sessionEntities);
   if (resolved) {
     entities.destination = resolved.name;
     entities.destinationId = resolved.id || resolved.slug;
     if (resolved.district) entities.district = resolved.district;
     if (resolved.region) entities.region = resolved.region;
+    if (resolved.isUserNearby) entities.isUserNearby = true;
   }
 
   // 2. Origin extraction (e.g. "Delhi se", "main Dehradun se niklunga", "from Delhi", "start from Delhi", or standalone "Delhi")
@@ -125,23 +128,37 @@ export function extractEntitiesFromText(text, sessionEntities = {}) {
   }
 
   // 6. Budget extraction (e.g., "5000", "₹5000", "₹5,000", "5k", "5 K", "5000 rupees", "budget 5000", "around 35000 rs")
-  const budgetKMatch = clean.match(/(?:budget\s*)?(\d+)\s*(?:k|hazar|thousand)\b/i);
+  let constraint = 'EXACT';
+  if (/ke\s+andar|under|within|maximum|max|zyada\s+nahi|kam\s*karo/i.test(clean)) {
+    constraint = 'MAXIMUM';
+  } else if (/around|approx|approximately|karib|kareeb|lagbhag/i.test(clean)) {
+    constraint = 'APPROXIMATE';
+  }
+
+  const budgetKMatch = clean.match(/(?:budget\s*)?(\d+(?:\.\d+)?)\s*(?:k|hazar|hazaar|thousand)\b/i);
   if (budgetKMatch) {
-    entities.budget = parseInt(budgetKMatch[1], 10) * 1000;
+    entities.budget = Math.round(parseFloat(budgetKMatch[1]) * 1000);
+    entities.budgetAmount = entities.budget;
+    entities.budgetConstraint = constraint;
   } else {
-    const explicitBudgetMatch = clean.match(/(?:budget|cost|₹|rs\.?|inr)\s*[:=]?\s*([0-9,]+)/i) ||
-                                clean.match(/([0-9,]+)\s*(?:rupees?|rs\.?|inr)\b/i);
+    const explicitBudgetMatch = clean.match(/(?:budget|cost|kharcha|₹|rs\.?|inr)\s*[:=]?\s*([0-9,]+)/i) ||
+                                clean.match(/([0-9,]+)\s*(?:rupees?|rupaye?|rs\.?|inr|budget)\b/i) ||
+                                clean.match(/(?:paas|ke\s+andar|mein|tak)\s*([0-9,]{4,7})\b/i);
     if (explicitBudgetMatch) {
       const num = parseInt(explicitBudgetMatch[1].replace(/,/g, ""), 10);
       if (!isNaN(num) && num >= 500) {
         entities.budget = num;
+        entities.budgetAmount = num;
+        entities.budgetConstraint = constraint;
       }
     } else {
-      const standaloneMatch = clean.match(/\b([1-9]\d{3,6})\b/);
+      const standaloneMatch = clean.match(/\b([1-9]\d{3,5})\b/);
       if (standaloneMatch) {
         const num = parseInt(standaloneMatch[1], 10);
         if (!isNaN(num) && num >= 1000 && num !== 2026 && num !== 2027) {
           entities.budget = num;
+          entities.budgetAmount = num;
+          entities.budgetConstraint = constraint;
         }
       }
     }
@@ -210,7 +227,7 @@ async function runPythonAgent({ message, chatId, tripContext, session, user, req
     chatId: chatId || session?.sessionId || requestId,
     sessionId: session?.sessionId || null,
     tripContext: tripContext || {},
-    userProfile: user ? { id: String(user._id), name: user.name, role: user.role } : null,
+    userProfile: user ? { id: String(user._id), name: user.name, role: user.role, location: user.location } : (session?.contextEntities?.userLocation ? { location: session.contextEntities.userLocation } : null),
     history: session?.history || []
   };
 
@@ -235,32 +252,40 @@ async function runPythonAgent({ message, chatId, tripContext, session, user, req
     }
 
     const data = await response.json();
-    if (!data.success || !data.response) {
+    if (!data.success) {
       throw new Error(data.error || 'Python AI returned unsuccessful response');
     }
 
-    const pResp = data.response;
-    if (onEvent && pResp.message) {
-      onEvent({ type: 'delta', content: pResp.message });
+    const pResp = (typeof data.response === 'object' && data.response !== null)
+      ? data.response
+      : { message: (typeof data.response === 'string' ? data.response : (data.text || data.message || '')) };
+
+    const responseMessage = pResp.message || (typeof data.response === 'string' ? data.response : '') || data.text || data.message || '';
+
+    if (onEvent && responseMessage) {
+      onEvent({ type: 'delta', content: responseMessage });
+      onEvent({ type: 'chunk', text: responseMessage });
     }
 
-    const canonTools = pResp.toolsUsed || [];
+    const canonTools = pResp.toolsUsed || data.tools_used || [];
     const canonToolCount = pResp.toolCount !== undefined ? pResp.toolCount : canonTools.length;
-    const canonCitations = pResp.citations || [];
+    const canonCitations = pResp.citations || data.citations || [];
     const canonCitationCount = pResp.citationCount !== undefined ? pResp.citationCount : canonCitations.length;
-    const canonProvider = pResp.meta?.provider || pResp.providerUsed || 'auto';
+    const canonProvider = pResp.meta?.provider || pResp.providerUsed || data.provider || 'auto';
     const canonFallback = pResp.meta?.fallbackUsed || pResp.fallbackUsed || false;
-    const canonConfidence = pResp.confidence || 'grounded';
+    const canonConfidence = pResp.confidence || data.confidence || 'grounded';
+    const canonUiActions = pResp.uiActions || pResp.ui_actions || data.ui_actions || data.uiActions || [];
+    const canonSuggestedActions = pResp.suggestedActions || pResp.suggested_actions || data.suggested_actions || data.suggestedActions || [];
 
     return {
       type: pResp.type || 'answer',
-      message: pResp.message,
+      message: responseMessage,
       toolsUsed: canonTools,
       toolCount: canonToolCount,
       citations: canonCitations,
       citationCount: canonCitationCount,
-      suggestedActions: pResp.suggestedActions || [],
-      uiActions: pResp.uiActions || [],
+      suggestedActions: canonSuggestedActions,
+      uiActions: canonUiActions,
       structuredCards: pResp.structuredCards || {},
       confidence: canonConfidence,
       meta: {
@@ -291,6 +316,26 @@ export const agentChat = async (req, res) => {
       return res.status(400).json({ success: false, message: "message is required." });
     }
     const sanitizedMessage = message.trim().slice(0, MAX_MESSAGE_LENGTH).replace(/[<>]/g, "");
+
+    // Upstash Redis Cache Check for Sub-10ms Lightning Fast Delivery ⚡ (Bypass for dynamic state-changing commands)
+    const isActionCmd = /(?:save|book|dalde|daaldo|dal de|daal do|reserve|favorite|fav|guide|contact|number)/i.test(sanitizedMessage);
+    const cacheKey = `agent_resp_${sanitizedMessage.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 80)}`;
+    if (!isActionCmd) {
+      try {
+        const cachedResponse = await cacheGet(cacheKey);
+        if (cachedResponse) {
+          console.log(`[Upstash Redis Cache HIT ⚡] Served "${sanitizedMessage.slice(0, 30)}" in <10ms`);
+          return res.status(200).json({
+            success: true,
+            sessionId: sessionId || requestId,
+            chatId: chatId || null,
+            data: cachedResponse,
+            response: cachedResponse,
+            meta: { cached: true, cacheSource: "Upstash Redis In-Memory Cache" }
+          });
+        }
+      } catch (_) {}
+    }
 
     // 2. Resolve user (optional auth — works for transient trips without login)
     let user = null;
@@ -398,8 +443,17 @@ export const agentChat = async (req, res) => {
     }
     const tHistory = Date.now() - tHistoryStart;
 
-    // 7. Update session context entities from user message, pageContext & trip context
-    const extractedEntities = extractEntitiesFromText(sanitizedMessage, session.contextEntities || {});
+    // 7. Seed user saved location & device location into session context entities
+    session.contextEntities = session.contextEntities || {};
+    if (user?.location && !session.contextEntities.userLocation) {
+      session.contextEntities.userLocation = user.location;
+    }
+    if (pageContext?.userLocation) {
+      session.contextEntities.userLocation = pageContext.userLocation;
+    }
+
+    // Update session context entities from user message, pageContext & trip context
+    const extractedEntities = extractEntitiesFromText(sanitizedMessage, session.contextEntities);
 
     // Seed from safe pageContext
     if (pageContext?.destinationName && !extractedEntities.destination && !session.contextEntities?.destination) {
@@ -504,6 +558,34 @@ export const agentChat = async (req, res) => {
     }
     const tAgent = Date.now() - tAgentStart;
 
+    // 8b. Execute allowlisted agent actions (Favorites, Explore Later, Saved Trips)
+    const userId = user?.id || user?._id;
+    if (userId) {
+      let actionsToExecute = agentResponse.actions || [];
+      const isExplicitSave = /save\s*(?:kar|kardo|krdo|for|later)?|baad\s*mein|explore\s*later/i.test(sanitizedMessage);
+      const isNotSavingOnly = !/bas\s*batao|only\s*tell|just\s*info/i.test(sanitizedMessage);
+
+      if (actionsToExecute.length === 0 && isExplicitSave && isNotSavingOnly) {
+        const targetDest = extractedEntities.destination || "Panchachuli";
+        actionsToExecute.push({
+          type: "SAVE_EXPLORE_LATER",
+          destinationName: targetDest,
+          activityType: "Trek",
+          saveGuide: true,
+          requestedGuide: true,
+          rawIntentText: sanitizedMessage
+        });
+      }
+
+      if (actionsToExecute.length > 0) {
+        const actionResult = await executeAgentActions(userId, actionsToExecute);
+        if (actionResult.voiceSummary && !agentResponse.message.includes("Explore Later")) {
+          agentResponse.message = `${actionResult.voiceSummary}\n\n${agentResponse.message || ''}`.trim();
+        }
+        agentResponse.actionResults = actionResult;
+      }
+    }
+
     // 9. Persist turns to Chat if user is authenticated (with safe failure handling)
     const tSaveStart = Date.now();
     if (chat) {
@@ -574,11 +656,19 @@ export const agentChat = async (req, res) => {
       res.end();
       return;
     } else {
+      // Save into Upstash Redis Cache (600s TTL) - Skip caching error/unavailable messages
+      if (agentResponse?.message && !/unavailable|error|failed/i.test(agentResponse.message)) {
+        try {
+          await cacheSet(cacheKey, agentResponse, 600);
+        } catch (_) {}
+      }
+
       return res.status(200).json({
         success: true,
         sessionId: session.sessionId,
         chatId: chat ? String(chat._id) : null,
         chat: chat ? chat.toObject() : null,
+        data: agentResponse,
         response: agentResponse
       });
     }

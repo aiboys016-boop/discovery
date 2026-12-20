@@ -1,3 +1,4 @@
+import { useSlowLoading } from '../hooks/useSlowLoading';
 import React, { useState, useMemo } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -9,7 +10,8 @@ import { useCulturePlaces } from '../hooks/useCulture';
 const ITEMS_PER_PAGE = 12;
 
 const Culture = () => {
-  const { places, loading, error } = useCulturePlaces();
+  const { places, loading, error, refetch } = useCulturePlaces();
+  const slowLoading = useSlowLoading(loading);
   const [currentPage, setCurrentPage] = useState(1);
 
   const totalPages = Math.ceil(places.length / ITEMS_PER_PAGE);
@@ -20,25 +22,25 @@ const Culture = () => {
   }, [places, currentPage]);
 
   return (
-    <div className="min-h-screen flex flex-col pt-32">
+    <div className="min-h-screen flex flex-col bg-[#fdfbf7]">
       <Navbar />
       
-      <main className="flex-grow flex flex-col">
+      <main className="flex-grow flex flex-col pb-20">
         <CategoryHero 
           title="Uttarakhand Culture"
           subtitle="Discover the traditions, heritage, art and living culture of the Himalayas."
           bgImage="https://images.unsplash.com/photo-1596404987012-4217117df854?q=80&w=2000&auto=format&fit=crop"
         />
         
-        <section className="py-12 px-4 md:px-8 max-w-[1440px] mx-auto w-full">
-          <div id="culture-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 scroll-mt-24">
+        <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+          <div id="culture-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 scroll-mt-24">
             {loading ? (
               <div className="col-span-full text-center py-12">
-                <p className="text-muted-text text-lg font-bold">Loading culture places...</p>
+                <p className="text-muted-text text-lg font-bold">{slowLoading ? 'The culture service is taking longer than usual. Please wait…' : 'Loading culture places…'}</p>
               </div>
             ) : error ? (
               <div className="col-span-full text-center py-12">
-                <p className="text-red-500 text-lg font-bold">{error}</p>
+                <p role="alert" className="text-red-500 text-lg font-bold">{error}</p><button type="button" onClick={refetch} className="text-forest-green font-bold underline mt-3">Try again</button>
               </div>
             ) : paginatedPlaces.length > 0 ? (
               paginatedPlaces.map(item => (

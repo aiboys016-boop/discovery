@@ -20,17 +20,17 @@ const reviewSchema = new mongoose.Schema({
   targetType: {
     type: String,
     required: true,
-    enum: ['Destination', 'Spiritual', 'Culture', 'Activity', 'Stay', 'Rental', 'Guide', 'PartnerListing'],
+    enum: ['Destination', 'Spiritual', 'Culture', 'Activity', 'Stay', 'Rental', 'Guide', 'PartnerListing', 'site', 'Site', 'General', 'general', 'DestinationReview', 'StayReview'],
+    default: 'Destination'
   },
   target: {
-    type: mongoose.Schema.Types.ObjectId,
+    type: mongoose.Schema.Types.Mixed,
     required: true,
-    refPath: 'targetType',
   },
   status: {
     type: String,
     enum: ['pending', 'approved', 'hidden'],
-    default: 'pending'
+    default: 'approved'
   },
   reply: {
     text: { type: String, trim: true, maxlength: 1000, default: null },

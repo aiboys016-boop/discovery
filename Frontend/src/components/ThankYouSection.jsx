@@ -1,42 +1,56 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, ArrowRight, ShieldCheck, Compass, Sparkles } from 'lucide-react';
 
-const ThankYouSection = () => {
+/**
+ * JourneyPlannerSection / ThankYouSection
+ * High-impact trip planning banner matching Discovery Uttarakhand theme
+ */
+export default function ThankYouSection() {
   return (
-    <section className="relative px-4 md:px-8 max-w-[1440px] mx-auto w-full mt-12 mb-8">
-      <div className="bg-gradient-to-b from-beige to-warm-white rounded-[2.5rem] p-10 md:p-16 lg:p-24 text-center card-shadow relative overflow-hidden border border-border-light/50">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 font-sans" id="planner">
+      <div className="bg-[#0f2a22] text-white rounded-3xl p-8 sm:p-12 lg:p-16 relative overflow-hidden shadow-2xl flex flex-col lg:flex-row items-center justify-between gap-10 border border-emerald-900/50">
+        
+        {/* Glow backdrop decoration */}
+        <div className="absolute -right-20 -top-20 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-        {/* Subtle Mountain Decoration */}
-        <div className="absolute bottom-0 left-0 right-0 opacity-5 pointer-events-none flex justify-center">
-          <svg width="100%" height="200" viewBox="0 0 1200 200" preserveAspectRatio="none" fill="currentColor" className="text-forest-green">
-            <path d="M0,200 L0,100 L150,50 L300,120 L450,40 L600,150 L750,60 L900,130 L1050,30 L1200,90 L1200,200 Z" />
-          </svg>
-        </div>
+        <div className="max-w-xl space-y-5 relative z-10">
+          <span className="text-xs font-bold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 px-3.5 py-1 rounded-full border border-emerald-500/30 inline-flex items-center gap-1.5">
+            <Sparkles size={13} className="text-emerald-400" />
+            Ready To Explore
+          </span>
 
-        <div className="relative z-10 max-w-3xl mx-auto flex flex-col items-center">
-          <div className="text-forest-green mb-6">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 3 4 7l4 4" />
-              <path d="M4 7h16" />
-              <path d="m16 21 4-4-4-4" />
-              <path d="M20 17H4" />
-            </svg>
-          </div>
-
-          <h2 className="text-4xl md:text-5xl font-bold text-text-dark mb-6">
-            Thank You for Visiting Uttarakhand
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight tracking-tight">
+            Build Your Uttarakhand Journey
           </h2>
 
-          <p className="text-lg md:text-xl text-muted-text leading-relaxed mb-8 font-medium">
-            From peaceful lakes and Himalayan valleys to sacred temples and warm mountain villages, we hope Uttarakhand gave you memories worth carrying home.
+          <p className="text-white/80 text-sm sm:text-base font-normal leading-relaxed">
+            Save time & stress with our smart itinerary builder. Get custom permits, curated stays, and verified mountain guides instantly.
           </p>
 
-          <p className="text-forest-green font-bold text-lg tracking-wide uppercase">
-            Take the memories with you, and leave only footprints behind.
-          </p>
+          <div className="flex flex-wrap items-center gap-5 pt-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+              <span className="text-xs sm:text-sm font-medium text-emerald-100">Instant Permit Approval</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+              <span className="text-xs sm:text-sm font-medium text-emerald-100">24/7 Rescue Desk</span>
+            </div>
+          </div>
         </div>
+
+        <div className="relative z-10 w-full lg:w-auto flex-shrink-0">
+          <Link
+            to="/trip-planner"
+            className="w-full lg:w-auto px-8 py-4.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#0f2a22] font-black text-center shadow-xl hover:shadow-emerald-500/25 transition-all flex items-center justify-center gap-3 text-base group"
+          >
+            <span>Plan My Trip</span>
+            <ArrowRight size={18} className="group-hover:translate-x-1.5 transition-transform" />
+          </Link>
+        </div>
+
       </div>
     </section>
   );
-};
-
-export default ThankYouSection;
+}

@@ -7,6 +7,8 @@ import WorkspaceAdvisories from '../components/planner/WorkspaceAdvisories';
 import ModifyTripModal from '../components/planner/ModifyTripModal';
 import BudgetBreakdownCard from '../components/planner/BudgetBreakdownCard';
 import BookingModal from '../components/booking/BookingModal';
+import EscrowOtpModal from '../components/booking/EscrowOtpModal';
+import TruthBadge from '../components/common/TruthBadge';
 import { useMapStore } from '../store/mapStore';
 import { useAuth } from '../context/AuthContext';
 import { createTrip, getTripById, updateTrip } from '../api/tripApi';
@@ -41,8 +43,23 @@ import {
   Wallet,
   Clock,
   ExternalLink,
-  Bike
+  Bike,
+  KeyRound,
+  Lock,
+  CheckCircle2
 } from 'lucide-react';
+import FloatingSosBottomSheet from '../components/safety/FloatingSosBottomSheet';
+import {
+  TripAtAGlanceGrid,
+  EscrowStatusBanner,
+  OptionalRecommendationsSection,
+  TripHeader,
+  TripDayRibbon,
+  TripMapSidebar,
+  TripEmptyState,
+  TripLoadingState,
+  TripMobileTabs
+} from '../components/planner/MyTripSections';
 
 export default function MyTripPage() {
   const { tripId } = useParams();
@@ -71,6 +88,7 @@ export default function MyTripPage() {
   const [saveMessage, setSaveMessage] = useState('');
   const [isModifyOpen, setIsModifyOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState('itinerary'); // 'itinerary' | 'map'
 
   // Phase 1 Engines state
   const [budgetData, setBudgetData] = useState(null);
@@ -93,6 +111,28 @@ export default function MyTripPage() {
     item: null,
     defaultStartDate: '',
     defaultEndDate: ''
+  });
+
+  // Feature 14: Escrow Protection state
+  const [showEscrowModal, setShowEscrowModal] = useState(false);
+  const [activeEscrowBooking, setActiveEscrowBooking] = useState(() => {
+    try {
+      const saved = localStorage.getItem('active_escrow_booking');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.warn(e);
+    }
+    return {
+      _id: 'bk-traveler-escrow',
+      id: 'bk-traveler-escrow',
+      bookingReference: 'DU-2026-UK07',
+      checkInOtp: '7294',
+      amount: 3200,
+      totalAmount: 3200,
+      itemTitle: 'Himalayan Eco Stay & Fleet',
+      escrowStatus: 'HELD_IN_ESCROW',
+      status: 'CONFIRMED'
+    };
   });
 
   const handleBookStay = (stay, day) => {
@@ -221,6 +261,8 @@ export default function MyTripPage() {
   const dest = session?.destination;
   const dayPlans = session?.dayPlans || [];
   const startLoc = session?.startingLocation || { name: 'Delhi' };
+  const destName = typeof dest === 'string' ? dest : (dest?.name || dest?.title || 'Uttarakhand');
+  const startName = typeof startLoc === 'string' ? startLoc : (startLoc?.name || startLoc?.address || 'Delhi');
 
   // Calculate strict duration display
   const exactDurationText = useMemo(() => {
@@ -231,13 +273,25 @@ export default function MyTripPage() {
   }, [dayPlans, session]);
 
   // Auto-upgrade legacy dayPlans if they have artificial gateway detours (e.g. Haldwani Gateway / Corbett stay)
+  const gatewayUpgradedRef = useRef(false);
   useEffect(() => {
+    if (gatewayUpgradedRef.current) return;
+    if (session?.__gatewayUpgraded) return;
+
     if (session && dest && Array.isArray(session.dayPlans) && session.dayPlans.length > 0) {
       const firstDay = session.dayPlans[0];
-      const hasLegacyGateway = firstDay?.where?.includes('Gateway') || 
-                              firstDay?.stay?.location?.includes('Gateway') ||
-                              firstDay?.stay?.name?.includes('Corbett');
+      const whereStr = typeof firstDay?.where === 'string' ? firstDay.where : (firstDay?.where?.name || '');
+      const stayLocStr = typeof firstDay?.stay?.location === 'string' ? firstDay.stay.location : (firstDay?.stay?.location?.name || firstDay?.stay?.location?.address || '');
+      const stayNameStr = typeof firstDay?.stay?.name === 'string' ? firstDay.stay.name : '';
+      const destNameStr = (typeof dest === 'string' ? dest : (dest?.name || '')).toLowerCase();
+      const isCorbettDest = destNameStr.includes('corbett') || destNameStr.includes('ramnagar');
+
+      const hasLegacyGateway = whereStr.includes('Gateway') || 
+                              stayLocStr.includes('Gateway') ||
+                              (!isCorbettDest && stayNameStr.includes('Corbett'));
+
       if (hasLegacyGateway) {
+        gatewayUpgradedRef.current = true;
         const upgradedPlans = generatePersonalizedTripPlan({
           startingLocation: session.startingLocation || { name: 'Delhi' },
           destination: dest,
@@ -256,7 +310,7 @@ export default function MyTripPage() {
           allSpiritual: [],
           allStays
         });
-        const updated = { ...session, dayPlans: upgradedPlans };
+        const updated = { ...session, dayPlans: upgradedPlans, __gatewayUpgraded: true };
         setSession(updated);
         setActiveTripSession(updated);
         try {
@@ -264,7 +318,7 @@ export default function MyTripPage() {
         } catch (e) {}
       }
     }
-  }, [session, dest, allActivities, allStays]);
+  }, [session?.tripId, dest]);
 
   // Handle bidirectional sync: when a marker is clicked on the map, scroll to the day card
   const handleSelectDayFromMap = (idx) => {
@@ -316,10 +370,11 @@ export default function MyTripPage() {
   const displayRentals = useMemo(() => {
     if (!allRentals || allRentals.length === 0) return [];
     const district = dest?.district?.toLowerCase() || '';
-    const matches = allRentals.filter(r => 
-      (r.city && r.city.toLowerCase().includes(district)) ||
-      (r.location && r.location.toLowerCase().includes(district))
-    );
+    const matches = allRentals.filter(r => {
+      const rCity = typeof r.city === 'string' ? r.city.toLowerCase() : '';
+      const rLoc = typeof r.location === 'string' ? r.location.toLowerCase() : (r.location?.name?.toLowerCase() || '');
+      return district && (rCity.includes(district) || rLoc.includes(district));
+    });
     return (matches.length > 0 ? matches : allRentals).slice(0, 3);
   }, [allRentals, dest]);
 
@@ -334,10 +389,11 @@ export default function MyTripPage() {
       })).slice(0, 3);
     }
     const district = dest?.district?.toLowerCase() || '';
-    const matches = (guides || []).filter(g => 
-      g.location?.toLowerCase().includes(district) ||
-      g.district?.toLowerCase().includes(district)
-    );
+    const matches = (guides || []).filter(g => {
+      const gLoc = typeof g.location === 'string' ? g.location.toLowerCase() : (g.location?.name?.toLowerCase() || '');
+      const gDist = typeof g.district === 'string' ? g.district.toLowerCase() : '';
+      return district && (gLoc.includes(district) || gDist.includes(district));
+    });
     return (matches.length > 0 ? matches : guides).slice(0, 3);
   }, [engineRecs.guides, guides, dest]);
 
@@ -550,37 +606,11 @@ export default function MyTripPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#faf9f6] flex flex-col font-sans">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center pt-24">
-          <div className="text-center p-8">
-            <Loader2 size={32} className="animate-spin text-forest-green mx-auto mb-3" />
-            <p className="font-bold text-text-dark text-sm">Loading your trip workspace...</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <TripLoadingState navbar={<Navbar />} />;
   }
 
   if (!session || !dest) {
-    return (
-      <div className="min-h-screen bg-[#faf9f6] flex flex-col font-sans">
-        <Navbar />
-        <div className="flex-1 flex items-center justify-center pt-24 p-6">
-          <div className="max-w-md w-full bg-white p-8 rounded-3xl border border-border-light shadow-sm text-center">
-            <Mountain size={36} className="text-forest-green/50 mx-auto mb-3" />
-            <h3 className="font-display font-bold text-xl text-text-dark mb-2">No Active Trip Found</h3>
-            <p className="text-xs text-muted-text mb-6">
-              Start by setting up your starting location, destination, and preferences in the Trip Planner.
-            </p>
-            <Link to="/trip-planner" className="btn-primary text-xs py-2.5 px-6 rounded-full inline-flex items-center gap-2">
-              <Compass size={14} /> Plan a Trip
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+    return <TripEmptyState navbar={<Navbar />} />;
   }
 
   // Budget display range
@@ -593,158 +623,37 @@ export default function MyTripPage() {
       <Navbar />
 
       {/* ── 1. TRIP HEADER ────────────────────────────────────────── */}
-      <div className="bg-white border-b border-slate-200 pt-28 md:pt-32 pb-6 px-4 md:px-8 shadow-2xs">
-        <div className="max-w-[1400px] mx-auto">
-          {/* Breadcrumb row */}
-          <div className="flex items-center justify-between gap-4 mb-3">
-            <button
-              onClick={() => navigate('/trip-planner')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-forest-green font-bold text-xs border border-slate-200 shadow-2xs transition-all cursor-pointer"
-            >
-              <ChevronLeft size={15} /> 
-              <span>Back to Planner</span>
-            </button>
-
-            <span className={`text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full flex items-center gap-1.5 ${
-              session.status === 'Saved' 
-                ? 'bg-forest-green text-white' 
-                : 'bg-slate-100 text-slate-700 border border-slate-200'
-            }`}>
-              {session.status === 'Saved' ? <Check size={13} /> : <Sparkles size={13} />}
-              {session.status === 'Saved' ? 'Saved to Profile' : 'Custom Itinerary'}
-            </span>
-          </div>
-
-          {/* Title and actions */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div>
-              <h1 className="text-3xl md:text-5xl font-black text-slate-900 font-display leading-tight tracking-tight">
-                My {dest.name} Trip
-              </h1>
-              <p className="text-sm md:text-base font-bold text-slate-600 mt-1.5 flex items-center gap-2 flex-wrap">
-                <span className="text-forest-green font-extrabold flex items-center gap-1">
-                  <MapPin size={16} /> {startLoc.name}
-                </span>
-                <span className="text-slate-400">→</span>
-                <span className="text-slate-900 font-extrabold">{dest.name}</span>
-                <span className="text-slate-400">•</span>
-                <span>{session.startDate ? `${session.startDate} – ${session.endDate || ''}` : '15 Oct – 18 Oct'}</span>
-                <span className="text-slate-400">•</span>
-                <strong className="text-slate-900">{exactDurationText}</strong>
-                <span className="text-slate-400">•</span>
-                <span>{session.travelers || '2 Travelers'}</span>
-              </p>
-            </div>
-
-            {/* Compact Action Buttons */}
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {dest.coordinates && dest.coordinates.length === 2 && (
-                <WeatherWidget lat={dest.coordinates[0]} lng={dest.coordinates[1]} name={dest.name} />
-              )}
-
-              <button
-                onClick={() => setIsModifyOpen(true)}
-                className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
-              >
-                <Edit3 size={14} /> Modify Trip
-              </button>
-
-              <button
-                onClick={() => setIsCopilotOpen(true)}
-                className="px-3.5 py-2 text-xs font-bold rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
-              >
-                <Sparkles size={14} className="text-indigo-600" /> Ask Copilot
-              </button>
-
-              <button
-                onClick={handleSaveTrip}
-                disabled={saveStatus === 'SAVING' || saveStatus === 'SAVED'}
-                className={`px-4 py-2 text-xs font-bold rounded-xl uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer ${
-                  saveStatus === 'SAVED'
-                    ? 'bg-forest-green text-white cursor-default'
-                    : saveStatus === 'ERROR'
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-forest-green hover:bg-dark-green text-white'
-                }`}
-              >
-                {saveStatus === 'SAVING' ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" /> Saving...
-                  </>
-                ) : saveStatus === 'SAVED' ? (
-                  <>
-                    <Check size={14} /> ✓ Saved
-                  </>
-                ) : (
-                  <>
-                    <Bookmark size={14} /> Save Trip
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <TripHeader
+        session={session}
+        dest={dest}
+        destName={destName}
+        startName={startName}
+        exactDurationText={exactDurationText}
+        saveStatus={saveStatus}
+        onBack={() => navigate('/trip-planner')}
+        onModify={() => setIsModifyOpen(true)}
+        onOpenCopilot={() => setIsCopilotOpen(true)}
+        onSaveTrip={handleSaveTrip}
+      />
 
       {/* ── 2. TRIP AT A GLANCE ───────────────────────────────────── */}
-      <div className="bg-[#f7f5f0] border-b border-slate-200 py-4 px-4 md:px-8">
-        <div className="max-w-[1400px] mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {/* Route */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1 flex items-center gap-1.5">
-                <Navigation size={13} className="text-forest-green" /> Route
-              </span>
-              <strong className="text-sm font-extrabold text-slate-900 block truncate" title={`${startLoc.name} → ${dest.name}`}>
-                {startLoc.name} → {dest.name}
-              </strong>
-            </div>
+      <TripAtAGlanceGrid
+        startName={startName}
+        destName={destName}
+        exactDurationText={exactDurationText}
+        travelers={session.travelers}
+        transport={session.transport}
+        budgetRange={budgetRange}
+      />
 
-            {/* Duration */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1 flex items-center gap-1.5">
-                <Calendar size={13} className="text-forest-green" /> Duration
-              </span>
-              <strong className="text-sm font-extrabold text-slate-900 block">
-                {exactDurationText}
-              </strong>
-            </div>
-
-            {/* Travelers */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1 flex items-center gap-1.5">
-                <Users size={13} className="text-forest-green" /> Travelers
-              </span>
-              <strong className="text-sm font-extrabold text-slate-900 block">
-                {session.travelers || '2 Travelers'}
-              </strong>
-            </div>
-
-            {/* Transport */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1 flex items-center gap-1.5">
-                <Car size={13} className="text-forest-green" /> Transport
-              </span>
-              <strong className="text-sm font-extrabold text-slate-900 block">
-                {session.transport || 'By Car'}
-              </strong>
-            </div>
-
-            {/* Budget */}
-            <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1 flex items-center gap-1.5">
-                <Wallet size={13} className="text-forest-green" /> Budget
-              </span>
-              <strong className="text-sm font-extrabold text-forest-green block truncate">
-                {budgetRange}
-              </strong>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* ── ESCROW + OTP HANDSHAKE STATUS CARD ── */}
+      <EscrowStatusBanner
+        activeEscrowBooking={activeEscrowBooking}
+        onOpenVoucher={() => setShowEscrowModal(true)}
+      />
 
       {/* ── 3. DAY-BY-DAY JOURNEY (MAIN PRODUCT) ──────────────────── */}
-      <div className="max-w-[1400px] mx-auto w-full px-4 md:px-8 py-6 flex-1 space-y-10">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-10">
         {saveMessage && (
           <div className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             saveStatus === 'SAVED' ? 'bg-green-50 text-forest-green border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'
@@ -755,52 +664,20 @@ export default function MyTripPage() {
         )}
 
         {/* Journey Section Title & Day Switcher Ribbon */}
-        <div>
-          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-4">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black text-slate-900 font-display tracking-tight">
-                YOUR JOURNEY
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-                Verified day-by-day plan ({dayPlans.length} Days) · Focus any day to highlight route & map
-              </p>
-            </div>
-          </div>
+        <TripDayRibbon
+          dayPlans={dayPlans}
+          activeDayIndex={activeDayIndex}
+          onSelectDay={handleSelectDayFromMap}
+        />
 
-          {/* Horizontal Day Navigation */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 pt-1 no-scrollbar text-sm">
-            {dayPlans.map((day, idx) => {
-              const isActive = idx === activeDayIndex;
-              const isPast = idx < activeDayIndex;
+        {/* ── Mobile View Segmented Tab (<1024px) ── */}
+        <TripMobileTabs mobileTab={mobileTab} setMobileTab={setMobileTab} />
 
-              return (
-                <button
-                  key={`ribbon-${idx}`}
-                  onClick={() => handleSelectDayFromMap(idx)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all whitespace-nowrap border cursor-pointer ${
-                    isActive
-                      ? 'bg-forest-green text-white font-bold shadow-sm border-forest-green scale-[1.02]'
-                      : isPast
-                      ? 'bg-white text-forest-green font-semibold border-forest-green/30 hover:bg-slate-50'
-                      : 'bg-white text-slate-700 font-semibold border-slate-200 hover:border-forest-green/40 hover:bg-slate-50'
-                  }`}
-                >
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black ${
-                    isActive ? 'bg-white text-forest-green' : isPast ? 'bg-forest-green text-white' : 'bg-slate-100 text-slate-800'
-                  }`}>
-                    {isPast ? '✓' : day.dayNumber}
-                  </span>
-                  <span>DAY {day.dayNumber}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Desktop Split Layout: Itinerary (65%) + Interactive Map (35%) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Responsive Layout: Mobile Tabs / Desktop Split Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pb-20 sm:pb-0">
+          
           {/* Left Column: Daily Day Cards */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className={`lg:col-span-7 space-y-6 ${mobileTab === 'itinerary' ? 'block' : 'hidden lg:block'}`}>
             {dayPlans.map((day, idx) => (
               <DayCard
                 key={`day-${day.dayNumber}-${idx}`}
@@ -809,62 +686,23 @@ export default function MyTripPage() {
                 idx={idx}
                 isActive={idx === activeDayIndex}
                 onSelect={setActiveDayIndex}
-                defaultStartLocation={startLoc.name}
-                defaultDestination={dest.name}
+                defaultStartLocation={startLoc?.name || (typeof startLoc === 'string' ? startLoc : 'Delhi')}
+                defaultDestination={dest?.name || (typeof dest === 'string' ? dest : 'Uttarakhand')}
                 fallbackTransport={session.transport}
                 onBookStay={handleBookStay}
               />
             ))}
           </div>
 
-          {/* Right Column: Interactive Map (Sticky) with Simplified Legend */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-            <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm">
-              <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-forest-green/10 flex items-center justify-center">
-                    <Compass size={16} className="text-forest-green" />
-                  </div>
-                  <h3 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider">
-                    Journey Map
-                  </h3>
-                </div>
-                <span className="text-xs text-forest-green font-extrabold bg-forest-green/10 px-2.5 py-1 rounded-full">
-                  Day {activeDayIndex + 1} of {dayPlans.length}
-                </span>
-              </div>
-
-              {/* Map Container */}
-              <div className="h-[420px] rounded-2xl overflow-hidden border border-slate-200 shadow-inner">
-                <TripWorkspaceMap 
-                  tripSession={session} 
-                  activeDayIndex={activeDayIndex}
-                  onSelectDay={handleSelectDayFromMap}
-                />
-              </div>
-
-              {/* Simplified Map Legend (Rule 18) */}
-              <div className="mt-3.5 pt-3 border-t border-slate-100 text-xs text-slate-600 flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 flex-wrap text-[11px] font-medium text-slate-600">
-                  <span className="flex items-center gap-1">🟢 Start</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">📍 Place</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">🥾 Activity</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">🏨 Stay</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">🔴 End</span>
-                </div>
-                <button
-                  onClick={() => setActiveDayIndex(0)}
-                  className="text-forest-green font-bold hover:underline cursor-pointer text-xs"
-                >
-                  Reset to Day 1
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* Right Column: Interactive Map */}
+          <TripMapSidebar
+            mobileTab={mobileTab}
+            session={session}
+            activeDayIndex={activeDayIndex}
+            dayPlansLength={dayPlans.length}
+            onSelectDay={handleSelectDayFromMap}
+            onResetDay={() => setActiveDayIndex(0)}
+          />
         </div>
 
         {/* ── 4. TRIP BUDGET (AFTER ITINERARY) ───────────────────────── */}
@@ -884,128 +722,12 @@ export default function MyTripPage() {
         </div>
 
         {/* ── 5. OPTIONAL RECOMMENDATIONS ───────────────────────────── */}
-        <div className="space-y-8 pt-4 border-t border-slate-200">
-          {/* Other Stays You May Like */}
-          {displayStays.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 font-display">
-                    Other Stays You May Like
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    Optional recommendations near {dest.district || dest.name} (Not your confirmed overnight stay)
-                  </p>
-                </div>
-                <Link to="/stays" className="text-xs sm:text-sm font-extrabold text-forest-green hover:underline">
-                  View All Stays →
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {displayStays.map((stay) => (
-                  <div key={stay.id || stay._id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
-                    <div>
-                      <div className="h-40 rounded-xl overflow-hidden bg-slate-100 mb-3.5 relative">
-                        <img
-                          src={stay.image || '/assets/fallback.svg'}
-                          alt={stay.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                          onError={(e) => { e.target.src = '/assets/fallback.svg'; }}
-                        />
-                        {stay.score && (
-                          <div className="absolute top-2.5 right-2.5 bg-forest-green text-white text-xs font-black px-2 py-0.5 rounded-full shadow-sm">
-                            Match: {stay.score}/100
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                          {stay.category || 'Stay'}
-                        </span>
-                        {typeof stay.distanceKm === 'number' && (
-                          <span className="text-xs font-bold text-forest-green">
-                            {stay.distanceKm} km away
-                          </span>
-                        )}
-                      </div>
-                      <h4 className="font-bold text-slate-900 text-base leading-snug">
-                        {stay.name}
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-1">
-                        📍 {typeof stay.location === 'string' ? stay.location : (stay.city || stay.district || 'Uttarakhand')}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-black text-forest-green">
-                        ₹{stay.pricePerNight || stay.pricing?.amount || stay.price?.amount || 3200} / night
-                      </span>
-                      <Link to={`/stays/${stay.slug || stay.id || stay._id}`} className="text-xs font-bold text-forest-green hover:underline">
-                        View Details →
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Other Local Guides */}
-          {displayGuides.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 font-display">
-                    Other Local Guides
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                    Certified and experienced mountain guides available for hire in {dest.district || dest.name}
-                  </p>
-                </div>
-                <Link to="/guides" className="text-xs sm:text-sm font-extrabold text-forest-green hover:underline">
-                  View All Guides →
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {displayGuides.map((guide) => (
-                  <div key={guide._id || guide.slug} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
-                    <div className="flex items-center gap-3.5 mb-3">
-                      <div className="w-12 h-12 rounded-full overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                        <img
-                          src={guide.profileImage || guide.image || '/assets/fallback.svg'}
-                          alt={guide.name}
-                          className="w-full h-full object-cover"
-                          onError={(e) => { e.target.src = '/assets/fallback.svg'; }}
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-slate-900 text-sm truncate flex items-center gap-1">
-                          {guide.name}
-                          {guide.verifiedByGovt && <ShieldCheck size={14} className="text-forest-green shrink-0" />}
-                        </h4>
-                        <p className="text-xs text-slate-500">
-                          📍 {typeof guide.location === 'string' ? guide.location : (guide.city || guide.district || 'Uttarakhand')}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-black text-forest-green">
-                        {guide.pricePerDay ? `₹${guide.pricePerDay} / day` : 'Tariff on inquiry'}
-                      </span>
-                      <Link to={`/guides/${guide.slug || guide._id}`} className="text-xs font-bold text-forest-green hover:underline">
-                        View Profile →
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <OptionalRecommendationsSection
+          dest={dest}
+          destName={destName}
+          displayStays={displayStays}
+          displayGuides={displayGuides}
+        />
 
         {/* ── 6. SAFETY / ADVISORIES ─────────────────────────────────── */}
         <div className="pt-4 border-t border-slate-200">
@@ -1042,6 +764,17 @@ export default function MyTripPage() {
         defaultEndDate={bookingModalState.defaultEndDate}
         tripId={tripId}
       />
+
+      {/* Escrow OTP Voucher Modal */}
+      <EscrowOtpModal
+        booking={activeEscrowBooking}
+        isOpen={showEscrowModal}
+        onClose={() => setShowEscrowModal(false)}
+        onVerified={(updated) => setActiveEscrowBooking({ ...activeEscrowBooking, ...updated })}
+      />
+
+      {/* Floating Safety & SOS Grid Bottom Sheet (Winning Safety Feature) */}
+      <FloatingSosBottomSheet />
     </div>
   );
 }

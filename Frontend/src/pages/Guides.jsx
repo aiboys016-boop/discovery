@@ -1,3 +1,4 @@
+import { useSlowLoading } from '../hooks/useSlowLoading';
 import React, { useState, useMemo, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
@@ -9,7 +10,8 @@ const ITEMS_PER_PAGE = 12;
 const categories = ['All', 'Adventure', 'Culture', 'Photography', 'Spiritual', 'Local Food'];
 
 const Guides = () => {
-  const { guides, loading, error } = useGuides();
+  const { guides, loading, error, refetch } = useGuides();
+  const slowLoading = useSlowLoading(loading);
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -25,7 +27,7 @@ const Guides = () => {
 
     return guides.filter(guide => {
       const name = (guide.name || '').toLowerCase();
-      const location = (guide.location || '').toLowerCase();
+      const location = typeof guide.location === 'string' ? guide.location.toLowerCase() : ''; 
       const districts = Array.isArray(guide.districts) ? guide.districts.join(' ').toLowerCase() : '';
       const specialties = Array.isArray(guide.specialties) ? guide.specialties.join(' ').toLowerCase() : (guide.speciality || '').toLowerCase();
 
@@ -55,20 +57,20 @@ const Guides = () => {
   }, [filteredGuides, currentPage]);
 
   return (
-    <div className="min-h-screen flex flex-col pt-32">
+    <div className="min-h-screen flex flex-col bg-[#fdfbf7]">
       <Navbar />
       
-      <main className="flex-grow flex flex-col items-center px-4 md:px-8 max-w-[1440px] mx-auto w-full pb-16">
+      <main className="flex-grow flex flex-col items-center px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full pb-20">
         
         {/* Hero Section */}
-        <div className="text-center mb-12">
+        <div className="text-center my-8">
           <p className="text-sm font-bold tracking-widest text-forest-green mb-2 uppercase">
             Meet Local Guides
           </p>
-          <h1 className="text-4xl md:text-6xl font-bold text-text-dark mb-4">
+          <h1 className="text-4xl md:text-5xl font-bold text-text-dark mb-3">
             Meet Local Guides
           </h1>
-          <p className="text-muted-text text-lg md:text-xl font-medium max-w-2xl mx-auto">
+          <p className="text-muted-text text-base md:text-lg font-medium max-w-2xl mx-auto">
             Explore Uttarakhand with someone who knows it.
           </p>
         </div>
@@ -76,7 +78,10 @@ const Guides = () => {
         {/* Search & Filters */}
         <div className="w-full max-w-4xl mb-12 flex flex-col items-center gap-6">
           <div className="w-full relative">
+            <label htmlFor="guides-search-input" className="sr-only">Search guides by name, city or speciality</label>
             <input 
+              id="guides-search-input"
+              name="guidesSearch"
               type="text" 
               placeholder="Search guides by name, city or speciality..." 
               value={searchQuery}
@@ -106,14 +111,14 @@ const Guides = () => {
         </div>
 
         {/* Guide Grid */}
-        <div id="guides-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full mb-12 scroll-mt-24">
+        <div id="guides-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 w-full mb-12 scroll-mt-24">
           {loading ? (
             <div className="col-span-full text-center py-20 bg-warm-white rounded-[2rem] border border-beige">
-              <p className="text-xl text-muted-text font-bold mb-2">Loading guides...</p>
+              <p className="text-xl text-muted-text font-bold mb-2">{slowLoading ? 'The guides service is taking longer than usual. Please wait…' : 'Loading guides…'}</p>
             </div>
           ) : error ? (
             <div className="col-span-full text-center py-20 bg-warm-white rounded-[2rem] border border-beige">
-              <p className="text-xl text-red-500 font-bold mb-2">{error}</p>
+              <p role="alert" className="text-xl text-red-500 font-bold mb-2">{error}</p><button type="button" onClick={refetch} className="text-forest-green font-bold underline">Try again</button>
             </div>
           ) : paginatedGuides.length > 0 ? (
             paginatedGuides.map(guide => (

@@ -80,3 +80,75 @@ export const updateBookingStatus = async (req, res) => {
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };
+
+export const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    res.json({ success: true, count: users.length, data: users });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+const ALLOWED_USER_ROLES = new Set([
+  'user',
+  'citizen',
+  'tourist',
+  'trekker',
+  'local',
+  'partner',
+  'owner',
+  'guide',
+  'admin',
+]);
+
+export const updateUserRole = async (req, res) => {
+  try {
+    const role = String(req.body?.role || '').trim().toLowerCase();
+    if (!ALLOWED_USER_ROLES.has(role)) {
+      return res.status(400).json({ success: false, message: `Invalid role: ${role || '(empty)'}` });
+    }
+    if (String(req.user?._id || req.user?.id || '') === String(req.params.id) && role !== 'admin') {
+      return res.status(400).json({ success: false, message: 'Admins cannot demote themselves' });
+    }
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true, runValidators: true }
+    ).select('-password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    res.json({ success: true, data: user });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+export const deleteUser = async (req, res) => {
+  try {
+    if (String(req.user?._id || req.user?.id || '') === String(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Admins cannot delete their own account' });
+    }
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    res.json({ success: true, message: 'User removed successfully' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+export const deleteBooking = async (req, res) => {
+  try {
+    const booking = await Booking.findByIdAndDelete(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found' });
+    }
+    res.json({ success: true, message: 'Booking removed successfully' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+

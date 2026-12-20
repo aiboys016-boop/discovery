@@ -88,6 +88,10 @@ export const FavoritesProvider = ({ children }) => {
 
   const toggleFavorite = useCallback(
     (type, itemObj) => {
+      if (!isAuthenticated) {
+        requireAuth();
+        return Promise.resolve({ success: false, requiresAuth: true });
+      }
       return new Promise((resolve) => {
         requireAuth(async () => {
           const id = typeof itemObj === 'object' ? itemObj._id || itemObj.id : itemObj;
@@ -98,6 +102,13 @@ export const FavoritesProvider = ({ children }) => {
           const capitalizedType = normalizedType.charAt(0).toUpperCase() + normalizedType.slice(1);
           const key = getNormalizedKey(type, strId);
           const alreadyFav = favoriteKeys.has(key);
+          const keyFor = f => getNormalizedKey(f.itemType || f.targetType || 'destination', f.item?._id || f.item?.id || f.item || f.targetId?._id || f.targetId);
+          const removed = favorites.filter(f => keyFor(f) === key);
+          const rollback = () => setFavorites(previous => {
+            const without = previous.filter(f => keyFor(f) !== key);
+            return alreadyFav ? [...without, ...removed] : without;
+          });
+          setError(null);
 
           // Optimistic update
           if (alreadyFav) {
@@ -125,19 +136,20 @@ export const FavoritesProvider = ({ children }) => {
               fetchFavorites();
               resolve({ success: true, action: res.action, isFavorite: res.action === 'added' });
             } else {
-              // Rollback
-              await fetchFavorites();
+              rollback();
+              setError('Could not update favourites. Please try again.');
               resolve({ success: false });
             }
           } catch (err) {
             console.error('Failed to toggle favorite:', err);
-            await fetchFavorites();
+            rollback();
+            setError('Could not update favourites. Please try again.');
             resolve({ success: false, error: err });
           }
         });
       });
     },
-    [favoriteKeys, requireAuth, fetchFavorites]
+    [favoriteKeys, favorites, requireAuth, fetchFavorites, isAuthenticated]
   );
 
   const removeFavorite = useCallback(

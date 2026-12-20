@@ -1,111 +1,277 @@
 @import "tailwindcss";
 
 @theme {
-  --color-forest-green: #1a4331;
-  --color-dark-green: #122a1f;
+  --color-forest-green: #0f3d2e;
+  --color-forest-green-hover: #144c3a;
+  --color-forest-green-dark: #0f2a22;
+  --color-forest-green-darker: #1a4331;
+  --color-dark-green: #09261c;
+  --color-dark-green-alt: #1b4332;
   --color-cream: #fdfbf7;
+  --color-cream-alt: #fcfaf6;
   --color-warm-white: #ffffff;
   --color-beige: #f3efe6;
+  --color-beige-alt: #faf9f6;
+  --color-earth-orange: #d97706;
   --color-earth-brown: #c08457;
-  --color-text-dark: #1c1917;
-  --color-muted-text: #57534e;
-  --color-border-light: #e7e5e4;
+  --color-text-dark: #0f172a;
+  --color-muted-text: #475569;
+  --color-border-light: #e2e8f0;
 }
 
 @layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Prevent layout shifts from mobile URL bar */
+  #root {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Sleek Modern Himalayan Scrollbars (No White Bars) ── */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(15, 61, 46, 0.2);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(15, 61, 46, 0.4);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 61, 46, 0.2) transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* GPU Hardware Acceleration & Smooth 60fps Scrolling */
+  .smooth-gpu {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+    will-change: transform, opacity;
+  }
+
+  .content-visibility-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 400px;
+  }
+
+  /* Universal Silky Smooth Transitions */
+  .smooth-transition {
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  img {
+    content-visibility: auto;
+  }
+
+  /* Universal responsive font scaling across all laptop and monitor displays */
+  html {
+    font-size: 14px;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 14.5px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 15px;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    html {
+      font-size: 16px;
+    }
+  }
+
+  @media (min-width: 1920px) {
+    html {
+      font-size: 16px;
+    }
+  }
+
+  /* Mobile Safe Area & Touch Standards */
+  .safe-area-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+  }
+
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
   body {
     background-color: var(--color-cream);
     color: var(--color-text-dark);
-    font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-weight: 700;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--color-text-dark);
+  }
+
+  p {
+    line-height: 1.6;
+  }
+
+  /* Browser Autofill readability fix */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover, 
+  input:-webkit-autofill:focus, 
+  input:-webkit-autofill:active,
+  select:-webkit-autofill,
+  textarea:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+    -webkit-text-fill-color: #0f172a !important;
+    color: #0f172a !important;
+    caret-color: #0f172a !important;
+    transition: background-color 5000s ease-in-out 0s;
   }
 }
 
 @layer components {
-  .btn-primary {
-    @apply bg-forest-green text-white px-6 py-3 rounded-full font-semibold transition-colors hover:bg-dark-green shadow-sm flex items-center justify-center;
+  /* Global Main Container */
+  .app-container {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
-  
+
+  @media (min-width: 640px) {
+    .app-container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .app-container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  /* Page bottom safe-pad: clears the 64px mobile BottomNavBar */
+  @media (max-width: 767px) {
+    .page-content {
+      padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* Utility: use on any page's outermost container */
+  .mobile-safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+  }
+  @media (max-width: 767px) {
+    .mobile-safe-bottom {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  .btn-primary {
+    @apply bg-forest-green text-white px-6 py-2.5 rounded-xl font-bold transition-all hover:bg-dark-green shadow-xs flex items-center justify-center active:scale-[0.98] min-h-[44px];
+  }
+
+  .btn-secondary {
+    @apply bg-emerald-50 text-forest-green border border-emerald-200/90 px-5 py-2.5 rounded-xl font-bold transition-all hover:bg-emerald-100 shadow-2xs flex items-center justify-center active:scale-[0.98] min-h-[44px];
+  }
+
   .btn-outline {
-    @apply border-2 border-forest-green text-forest-green px-6 py-3 rounded-full font-semibold transition-colors hover:bg-forest-green hover:text-white shadow-sm flex items-center justify-center;
+    @apply border-2 border-forest-green text-forest-green px-6 py-2.5 rounded-xl font-bold transition-all hover:bg-forest-green hover:text-white shadow-xs flex items-center justify-center active:scale-[0.98] min-h-[44px];
+  }
+
+  .btn-ghost {
+    @apply text-slate-700 px-4 py-2 rounded-lg font-medium transition-colors hover:bg-slate-100 flex items-center justify-center min-h-[40px];
   }
 
   .pill {
-    @apply bg-beige text-text-dark px-6 py-2 rounded-full font-medium hover:bg-[#e6ddcd] transition-colors cursor-pointer text-sm;
+    @apply bg-beige text-text-dark px-4 py-1.5 rounded-full font-semibold hover:bg-[#e6ddcd] transition-colors cursor-pointer text-xs min-h-[36px] flex items-center justify-center;
   }
-  
+
   .pill.active {
     @apply bg-forest-green text-white;
   }
 
   .card-shadow {
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 4px 20px -2px rgba(15, 61, 46, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
+  }
+
+  .card-shadow-hover:hover {
+    box-shadow: 0 12px 30px -4px rgba(15, 61, 46, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.06);
   }
 
   /* Skeleton loading animation */
   .skeleton {
-    background: linear-gradient(
-      90deg,
-      #e8e3da 25%,
-      #f0ece4 50%,
-      #e8e3da 75%
-    );
+    background: linear-gradient(90deg, #e8e3da 25%, #f0ece4 50%, #e8e3da 75%);
     background-size: 200% 100%;
     animation: skeleton-pulse 1.5s ease-in-out infinite;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
   }
 
-  /* Scrollbar hide utility for mobile pill overflow */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* No-scrollbar alias (used by planner) */
+  /* Scrollbar hide utility */
+  .scrollbar-hide,
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  .scrollbar-hide::-webkit-scrollbar,
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
 
-  /* Thin premium scrollbar for planner panels */
+  /* Thin scrollbar */
   .custom-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: #c8c4bc transparent;
+    scrollbar-color: #cbd5e1 transparent;
   }
+
   .custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
+    width: 6px;
+    height: 6px;
   }
+
   .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
   }
+
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: #c8c4bc;
+    background-color: #cbd5e1;
     border-radius: 9999px;
-  }
-
-  /* Trip planner drawer & modal animations */
-  .animate-fadeIn {
-    animation: fadeIn 0.2s ease-out forwards;
-  }
-  .animate-slideRight {
-    animation: slideRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-  .animate-scaleUp {
-    animation: scaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  /* Font display alias (used as font-display class) */
-  .font-display {
-    font-family: 'Playfair Display', 'Georgia', serif;
   }
 }
 
@@ -128,39 +294,85 @@
 }
 
 .hero-content-animate {
-  animation: hero-fade-up 0.5s ease-out forwards;
+  animation: hero-fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Trip planner animation keyframes */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* Cinematic Ken Burns Effect for Hero Images */
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate(0%, 0%);
+  }
+  50% {
+    transform: scale(1.08) translate(-1%, -1%);
+  }
+  100% {
+    transform: scale(1.15) translate(1%, -0.5%);
+  }
 }
 
-@keyframes slideRight {
-  from { opacity: 0; transform: translateX(-24px); }
-  to { opacity: 1; transform: translateX(0); }
+.ken-burns-hero {
+  animation: kenBurnsSlow 18s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
-@keyframes scaleUp {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+/* Voice Companion Fluid & Organic Animations */
+@keyframes voiceOrbBreathe {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 35px rgba(16, 185, 129, 0.3), 0 0 70px rgba(5, 150, 105, 0.15);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 55px rgba(16, 185, 129, 0.5), 0 0 100px rgba(5, 150, 105, 0.25);
+  }
 }
 
-/* Reduced motion: disable all custom animations */
+@keyframes voiceOrbSpeaking {
+  0%, 100% {
+    transform: scale(1.02);
+    box-shadow: 0 0 45px rgba(6, 182, 212, 0.4), 0 0 90px rgba(14, 165, 233, 0.2);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 75px rgba(6, 182, 212, 0.6), 0 0 130px rgba(14, 165, 233, 0.35);
+  }
+}
+
+@keyframes voiceOrbRotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.voice-orb-breathe {
+  animation: voiceOrbBreathe 3.5s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+.voice-orb-speaking {
+  animation: voiceOrbSpeaking 1.8s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+.voice-orb-rotate {
+  animation: voiceOrbRotate 16s linear infinite;
+  will-change: transform;
+}
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .skeleton {
     animation: none;
     background: #e8e3da;
   }
+
   .hero-content-animate,
-  .animate-fadeIn,
-  .animate-slideRight,
-  .animate-scaleUp {
+  .ken-burns-hero {
     animation: none;
   }
+
   * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
 }
+
