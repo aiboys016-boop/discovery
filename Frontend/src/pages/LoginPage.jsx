@@ -243,11 +243,13 @@ export default function LoginPage({ initialMode = 'traveler' }) {
           setResendCooldown(60);
           setAuthStep('verify_otp');
           setOtpCode('');
-          setSuccessNotice(
-            res.devOtp
-              ? `Account created! (Verification Code: ${res.devOtp})`
-              : 'Account created! A 6-digit verification code has been dispatched to your email.'
-          );
+          if (res.devOtp) {
+            setSuccessNotice(`Account created! (Verification Code: ${res.devOtp})`);
+          } else if (res.emailDispatched === false) {
+            setErrorMessage(res.otpError || res.message || 'Account created, but verification email failed to send. Please try Resend OTP.');
+          } else {
+            setSuccessNotice('Account created! A 6-digit verification code has been dispatched to your email.');
+          }
           return;
         }
 
@@ -275,7 +277,13 @@ export default function LoginPage({ initialMode = 'traveler' }) {
           setOtpPurpose('signup');
           setResendCooldown(60);
           setAuthStep('verify_otp');
-          setSuccessNotice('Account not yet verified. A fresh OTP code has been dispatched to your email.');
+          if (res.devOtp) {
+            setSuccessNotice(`Account not yet verified. (Verification Code: ${res.devOtp})`);
+          } else if (res.emailDispatched === false) {
+            setErrorMessage(res.otpError || res.message || 'Account not verified, and email delivery failed. Please try Resend OTP.');
+          } else {
+            setSuccessNotice('Account not yet verified. A fresh OTP code has been dispatched to your email.');
+          }
           return;
         }
 

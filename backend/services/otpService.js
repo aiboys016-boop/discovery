@@ -91,24 +91,27 @@ export const createAndSendOtp = async ({
   });
 
   // Dispatch OTP via appropriate channel
+  let dispatchResult = null;
   if (channel === 'sms') {
-    await sendSmsOTP({ phone: destination, otp: rawOtp, purpose });
+    dispatchResult = await sendSmsOTP({ phone: destination, otp: rawOtp, purpose });
   } else {
     // Channel: email
     if (purpose === 'signup' || purpose === 'email-verification') {
-      await sendVerificationOTP(cleanDestination, name, rawOtp);
+      dispatchResult = await sendVerificationOTP(cleanDestination, name, rawOtp);
     } else if (purpose === 'login') {
-      await sendLoginOTP(cleanDestination, name, rawOtp);
+      dispatchResult = await sendLoginOTP(cleanDestination, name, rawOtp);
     } else if (purpose === 'forgot-password') {
-      await sendPasswordResetOTP(cleanDestination, name, rawOtp);
+      dispatchResult = await sendPasswordResetOTP(cleanDestination, name, rawOtp);
     } else {
-      await sendVerificationOTP(cleanDestination, name, rawOtp);
+      dispatchResult = await sendVerificationOTP(cleanDestination, name, rawOtp);
     }
   }
 
   return {
     success: true,
     channel,
+    emailDispatched: dispatchResult?.success !== false,
+    simulated: Boolean(dispatchResult?.simulated),
     expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
     otpId: otpDoc._id,
     devOtp: process.env.NODE_ENV !== 'production' ? rawOtp : undefined,

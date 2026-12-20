@@ -105,6 +105,7 @@ export const registerUser = async (req, res) => {
 
     // Generate & Dispatch Email Verification OTP
     let otpResult = null;
+    let otpError = null;
     try {
       otpResult = await createAndSendOtp({
         userId: user._id,
@@ -114,16 +115,22 @@ export const registerUser = async (req, res) => {
         name: user.name,
       });
     } catch (otpErr) {
-      console.warn('[Signup] OTP dispatch notice:', otpErr.message);
+      otpError = otpErr.message || 'Email delivery failed.';
+      console.warn('[Signup] OTP dispatch notice:', otpError);
     }
 
+    const emailDispatched = Boolean(otpResult?.emailDispatched);
     return res.status(201).json({
       success: true,
-      message: 'Registration successful! A 6-digit verification code has been sent to your email.',
+      message: emailDispatched
+        ? 'Registration successful! A 6-digit verification code has been sent to your email.'
+        : 'Account created, but verification email could not be sent right now. Please try Resend OTP.',
       data: {
         userId: user._id,
         email: user.email,
         requiresVerification: true,
+        emailDispatched,
+        otpError: otpError || undefined,
         devOtp: otpResult?.devOtp,
       },
     });
@@ -190,6 +197,7 @@ export const registerPartner = async (req, res) => {
     });
 
     let otpResult = null;
+    let otpError = null;
     try {
       otpResult = await createAndSendOtp({
         userId: user._id,
@@ -199,17 +207,23 @@ export const registerPartner = async (req, res) => {
         name: user.name,
       });
     } catch (otpErr) {
-      console.warn('[RegisterPartner] OTP dispatch notice:', otpErr.message);
+      otpError = otpErr.message || 'Email delivery failed.';
+      console.warn('[RegisterPartner] OTP dispatch notice:', otpError);
     }
 
+    const emailDispatched = Boolean(otpResult?.emailDispatched);
     return res.status(201).json({
       success: true,
-      message: 'Partner account created! Please verify your email with the 6-digit code sent.',
+      message: emailDispatched
+        ? 'Partner account created! Please verify your email with the 6-digit code sent.'
+        : 'Partner account created, but verification email could not be sent right now. Please try Resend OTP.',
       data: {
         userId: user._id,
         email: user.email,
         role: user.role,
         requiresVerification: true,
+        emailDispatched,
+        otpError: otpError || undefined,
         devOtp: otpResult?.devOtp,
       },
     });

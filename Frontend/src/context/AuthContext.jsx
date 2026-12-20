@@ -95,7 +95,10 @@ export const AuthProvider = ({ children }) => {
         return {
           success: false,
           requiresVerification: true,
-          email: respData?.data?.email || credentials.email,
+          email: respData?.data?.email || credentials.email || credentials.identifier,
+          emailDispatched: respData?.data?.emailDispatched,
+          otpError: respData?.data?.otpError,
+          devOtp: respData?.data?.devOtp,
           message: respData.message || 'Please verify your email address to log in.',
         };
       }
@@ -131,6 +134,8 @@ export const AuthProvider = ({ children }) => {
             success: true,
             requiresVerification: true,
             email: res.data.email,
+            emailDispatched: res.data.emailDispatched,
+            otpError: res.data.otpError,
             devOtp: res.data.devOtp,
             message: res.message,
           };
@@ -156,6 +161,8 @@ export const AuthProvider = ({ children }) => {
             success: true,
             requiresVerification: true,
             email: res.data.email,
+            emailDispatched: res.data.emailDispatched,
+            otpError: res.data.otpError,
             devOtp: res.data.devOtp,
             message: res.message,
           };

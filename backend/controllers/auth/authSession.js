@@ -64,8 +64,10 @@ export const loginUser = async (req, res) => {
     // Check account verification status
     if (!user.isEmailVerified && !user.googleId) {
       // Auto-dispatch verification OTP so user can immediately verify
+      let otpResult = null;
+      let otpError = null;
       try {
-        await createAndSendOtp({
+        otpResult = await createAndSendOtp({
           userId: user._id,
           destination: user.email,
           channel: 'email',
@@ -73,17 +75,24 @@ export const loginUser = async (req, res) => {
           name: user.name,
         });
       } catch (otpErr) {
-        console.warn('[Login Notice] OTP dispatch error:', otpErr.message);
+        otpError = otpErr.message || 'Email delivery failed.';
+        console.warn('[Login Notice] OTP dispatch error:', otpError);
       }
 
+      const emailDispatched = Boolean(otpResult?.emailDispatched);
       return res.status(403).json({
         success: false,
         code: 'ACCOUNT_NOT_VERIFIED',
-        message: 'Account not verified. A 6-digit OTP has been sent to your email. Please verify to continue.',
+        message: emailDispatched
+          ? 'Account not verified. A 6-digit OTP has been sent to your email. Please verify to continue.'
+          : 'Account not verified, and verification email could not be sent right now. Please try Resend OTP.',
         data: {
           userId: user._id,
           email: user.email,
           requiresVerification: true,
+          emailDispatched,
+          otpError: otpError || undefined,
+          devOtp: otpResult?.devOtp,
         },
       });
     }
