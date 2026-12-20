@@ -1,12 +1,13 @@
 import api from './api';
+import { compatibleLoginPayload } from '../utils/authCompatibility';
 
 export const signup = async (userData) => {
-  const response = await api.post('/auth/signup', userData);
+  const response = await api.post('/auth/register', userData);
   return response.data;
 };
 
 export const register = async (userData) => {
-  const response = await api.post('/auth/signup', userData);
+  const response = await api.post('/auth/register', userData);
   return response.data;
 };
 
@@ -16,7 +17,7 @@ export const registerPartner = async (partnerData) => {
 };
 
 export const login = async (credentials) => {
-  const response = await api.post('/auth/login', credentials);
+  const response = await api.post('/auth/login', compatibleLoginPayload(credentials));
   return response.data;
 };
 
