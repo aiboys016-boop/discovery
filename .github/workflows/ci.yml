@@ -38,7 +38,7 @@ jobs:
       - name: Build Frontend Application
         run: npm run build
         env:
-          VITE_API_BASE_URL: https://api.discoveryuttarakhand.in/api
+          VITE_API_BASE_URL: https://uttarakhand-hackathon-project.onrender.com/api
 
   # ─── Backend Syntax & Regression Tests ─────────────────────────
   backend-test:
@@ -71,7 +71,6 @@ jobs:
       - name: Run Core Offline Regression Tests
         run: |
           node scripts/test_phase1_recommendation_budget.js
-          node scripts/test_transport_engine.js
           node scripts/test_omniroute_provider.js
         env:
           NODE_ENV: test

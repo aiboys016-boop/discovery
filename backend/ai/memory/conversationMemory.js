@@ -13,9 +13,11 @@ export class ConversationMemory {
 
     // Destinations
     const destinations = [
+      "adi kailash", "om parvat", "pithoragarh", "dharchula", "munsiyari", "munsyari", "almora",
+      "binsar", "ranikhet", "kausani", "dhanaulti", "kanatal", "bhimtal", "jim corbett",
       "kedarnath", "badrinath", "gangotri", "yamunotri", "rishikesh", "haridwar",
-      "chopta", "tungnath", "auli", "munsyari", "nainital", "mussoorie", "valley of flowers",
-      "hemkund sahib", "kedarkantha", "roopkund", "har ki dun", "chakrata", "kanatal", "lansdowne"
+      "chopta", "tungnath", "auli", "nainital", "mussoorie", "valley of flowers",
+      "hemkund sahib", "kedarkantha", "roopkund", "har ki dun", "chakrata", "lansdowne"
     ];
     for (const d of destinations) {
       if (text.includes(d)) {

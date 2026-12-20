@@ -210,6 +210,28 @@ ${stays.slice(0, 4).map(s => `**${s.name}** (${s.location}, ${s.district})
       }
     }
 
+    if (agentName === "DestinationAgent") {
+      const destList = agentResult.data?.destinations?.destinations || agentResult.data?.destinations?.data || [];
+      if (Array.isArray(destList) && destList.length > 0) {
+        const d = destList[0];
+        return `### 🏔️ ${d.name || 'Uttarakhand Destination Guide'}\n- **Region:** ${d.district || 'Uttarakhand'} (${d.altitude || 'Himalayan Zone'})\n- **Best Season:** ${d.bestTimeToVisit || 'April – November'}\n- **Overview:** ${d.shortDescription || d.description || 'Scenic verified Himalayan destination.'}`;
+      }
+    }
+
+    if (agentName === "RentalAgent") {
+      const rentals = agentResult.data?.rentals || [];
+      if (Array.isArray(rentals) && rentals.length > 0) {
+        return `### 🏍️ Verified Bike & Vehicle Rentals (${agentResult.data?.hub || 'Uttarakhand'})\n\n${rentals.slice(0, 4).map(r => `- **${r.name}** (${r.city || r.district || 'Uttarakhand'}) — ${r.pricePerDay ? `₹${r.pricePerDay}/day` : 'Verified Partner Tariff'}`).join("\n")}`;
+      }
+    }
+
+    if (agentName === "FestivalAgent") {
+      const festivals = agentResult.data?.festivals || [];
+      if (festivals.length > 0) {
+        return `### 🎉 Cultural & Spiritual Festivals of Uttarakhand\n\n${festivals.slice(0, 4).map(f => `- **${f.name}** (${f.season}, ${f.region}): ${f.significance}`).join("\n")}`;
+      }
+    }
+
     return `### 🌲 Devbhoomi Guide
 Here is the verified information for your journey in Uttarakhand. Please let me know if you would like me to build a detailed itinerary, estimate your budget, or check mountain safety!`;
   }

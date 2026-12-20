@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw, AlertCircle, Building2, Mail, Phone } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, Building2, Mail, Phone, Trash2, Check } from 'lucide-react';
 import AdminLayout from '../components/admin/AdminLayout';
-import { getAllPartners } from '../api/adminApi';
+import { deleteItem, getAllPartners } from '../api/adminApi';
 import Thumbnail from '../components/admin/Thumbnail';
 import { formatDate } from '../utils/adminFormat';
 import StatusBadge from '../components/admin/StatusBadge';
@@ -11,6 +11,13 @@ export default function AdminPartners() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
+  const [toast, setToast] = useState('');
+
+  const showToast = (message) => {
+    setToast(message);
+    setTimeout(() => setToast(''), 2500);
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,8 +48,29 @@ export default function AdminPartners() {
     );
   }, [partners, search]);
 
+  const handleDelete = async (partner) => {
+    if (!window.confirm(`Remove partner "${partner.businessName || 'this partner'}"?`)) return;
+    setDeletingId(partner._id);
+    setError('');
+    try {
+      await deleteItem('partners', partner._id);
+      setPartners((prev) => prev.filter((p) => p._id !== partner._id));
+      showToast('Partner removed');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not remove partner.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <AdminLayout>
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-forest-green text-white text-sm font-semibold shadow-lg">
+          <Check size={16} />
+          <span>{toast}</span>
+        </div>
+      )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="text-2xl font-black text-text-dark">Partners</h2>
@@ -115,9 +143,20 @@ export default function AdminPartners() {
                   </p>
                 )}
               </div>
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-muted-text">
-                <span className="truncate">{partner.user?.name || partner.user?.email || '—'}</span>
-                <span>{formatDate(partner.createdAt)}</span>
+              <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-xs text-muted-text">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-text-dark">{partner.user?.name || partner.user?.email || '—'}</p>
+                  <p className="text-[11px] text-muted-text">{formatDate(partner.createdAt)}</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={deletingId === partner._id}
+                  onClick={() => handleDelete(partner)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50 shrink-0"
+                >
+                  <Trash2 size={14} />
+                  Remove
+                </button>
               </div>
             </div>
           ))}

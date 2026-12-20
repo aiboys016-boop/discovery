@@ -11,35 +11,30 @@
 import { getAssetUrl, getEntityPlaceholderSvg } from './imageHelpers';
 
 /**
- * Resolve authentic image for a Stay/Homestay
+ * Resolve authentic online photography for a Stay/Homestay/Eco Camp
  * @param {Object} stay - Stay model or JSON object
- * @returns {Promise<string>} Image URL or Entity Placeholder
+ * @returns {Promise<string>} Verified online Image URL
  */
 export async function getStayImage(stay) {
   if (!stay) return getEntityPlaceholderSvg({ name: 'Stay', category: 'Stay' });
 
-  // 1. Database images belonging to this stay
+  // 1. Database images belonging to this stay (auto-upgraded from /assets/* via getAssetUrl)
   if (Array.isArray(stay.images) && stay.images.length > 0) {
     const cover = stay.images.find(img => img && typeof img === 'object' && img.isCover)?.url || 
                   (typeof stay.images[0] === 'string' ? stay.images[0] : stay.images[0]?.url);
-    if (cover && typeof cover === 'string' && cover.trim().length > 5 && !cover.includes('placeholder')) {
+    if (cover && typeof cover === 'string' && cover.trim().length > 5 && !cover.includes('placeholder') && !cover.includes('kmvn-stay.svg')) {
       return getAssetUrl(cover.trim());
     }
   }
 
-  if (typeof stay.image === 'string' && stay.image.trim().length > 5 && !stay.image.includes('placeholder')) {
+  if (typeof stay.image === 'string' && stay.image.trim().length > 5 && !stay.image.includes('placeholder') && !stay.image.includes('kmvn-stay.svg')) {
     return getAssetUrl(stay.image.trim());
   }
 
-  // 2. Specific KMVN / GMVN official badge asset if government rest house
-  if (stay.isGovt || (stay.name && (stay.name.includes('KMVN') || stay.name.includes('GMVN')))) {
-    return getAssetUrl('/assets/kmvn-stay.svg');
-  }
-
-  // 3. Fallback strictly to stay-specific placeholder
+  // 2. Fallback to curated online mountain homestay / eco camp photograph
   return getEntityPlaceholderSvg({
     name: stay.name || stay.title || 'Mountain Homestay',
-    category: stay.category || 'Homestay',
+    category: stay.category || 'Stay',
     slug: stay.slug
   });
 }

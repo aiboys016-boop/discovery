@@ -16,7 +16,13 @@ export const registerPartner = async (partnerData) => {
 };
 
 export const login = async (credentials) => {
-  const response = await api.post('/auth/login', credentials);
+  const emailOrId = (credentials?.email || credentials?.identifier || '').trim();
+  const payload = {
+    ...credentials,
+    email: credentials?.email || emailOrId,
+    identifier: credentials?.identifier || emailOrId,
+  };
+  const response = await api.post('/auth/login', payload);
   return response.data;
 };
 

@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Compass, Shield, MapPin, MessageSquare } from 'lucide-react';
 import ChatWindow from '../chat/ChatWindow';
 
 export default function CopilotPage() {
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') || '';
   const [chatOpen, setChatOpen] = useState(true);
+
+  useEffect(() => {
+    if (initialQuery) setChatOpen(true);
+  }, [initialQuery]);
 
   return (
     <div className="min-h-screen pt-24 pb-16 px-4 max-w-4xl mx-auto flex flex-col items-center justify-center text-center">
@@ -44,7 +51,7 @@ export default function CopilotPage() {
         </div>
       </div>
 
-      <ChatWindow isOpen={chatOpen} onClose={() => setChatOpen(false)} />
+      <ChatWindow isOpen={chatOpen} onClose={() => setChatOpen(false)} initialPrompt={initialQuery} />
     </div>
   );
 }

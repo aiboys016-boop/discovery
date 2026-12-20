@@ -11,7 +11,7 @@ export const VERIFIED_TRIP_MOCK = {
   photosMax: 4,
   photos: [
     {
-      url: '/assets/kedarnath.jpg',
+      url: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=80',
       caption: 'Base Camp Approach',
       coords: '30.7352° N, 79.0669° E',
       time: '21 Sept, 08:30 AM',
@@ -60,7 +60,7 @@ export const INITIAL_PUBLIC_REVIEWS = [
     tags: ['Clean Trail', 'Helpful Guide', 'Sacred Aura'],
     photos: [
       {
-        url: '/assets/kedarnath.jpg',
+        url: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=80',
         coords: '30.7352° N, 79.0669° E'
       },
       {

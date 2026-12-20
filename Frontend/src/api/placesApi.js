@@ -1,13 +1,14 @@
 import api from './api';
 import { getEntityPlaceholderSvg, DESTINATION_NAMED_IMAGES } from '../utils/imageHelpers';
+import { getOnlineFallbackPhoto } from '../utils/onlineAssets';
 
 const GEOAPIFY_KEY = import.meta.env.VITE_GEOAPIFY_API_KEY || '';
 
 const VERIFIED_LANDMARK_MAP = {
   'gauri kund': 'https://upload.wikimedia.org/wikipedia/commons/0/08/Gauri_Kund%2C_Adi_Kailash.jpg',
   'gaurikund': 'https://upload.wikimedia.org/wikipedia/commons/0/08/Gauri_Kund%2C_Adi_Kailash.jpg',
-  'parvati kund': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1920px-Parvati_Kund_at_Adi-Kailash.jpg',
-  'parvati sarovar': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1920px-Parvati_Kund_at_Adi-Kailash.jpg',
+  'parvati kund': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1280px-Parvati_Kund_at_Adi-Kailash.jpg',
+  'parvati sarovar': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1280px-Parvati_Kund_at_Adi-Kailash.jpg',
   'raj bhavan': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Governor_House%2C_Nainital%2C_Uttarakhand%2C_India.jpg/1920px-Governor_House%2C_Nainital%2C_Uttarakhand%2C_India.jpg',
   'governor house': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Governor_House%2C_Nainital%2C_Uttarakhand%2C_India.jpg/1920px-Governor_House%2C_Nainital%2C_Uttarakhand%2C_India.jpg',
   'naina devi': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Naina_Devi_Temple%2C_Nainital.jpg/1920px-Naina_Devi_Temple%2C_Nainital.jpg',
@@ -22,7 +23,7 @@ function resolvePoiPhoto(name, category = 'Spot') {
   for (const [key, url] of Object.entries(DESTINATION_NAMED_IMAGES)) {
     if (n === key) return url;
   }
-  return getEntityPlaceholderSvg({ name, category });
+  return getOnlineFallbackPhoto({ name, category }) || getEntityPlaceholderSvg({ name, category });
 }
 
 /**

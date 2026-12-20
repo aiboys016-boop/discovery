@@ -23,7 +23,10 @@ import {
 import { uploadPartnerImages } from '../../../api/partnerApi';
 
 const categories = [
+  { id: 'pahadi_hut', name: 'Pahadi Hut / Village Stay', icon: Home, type: 'Stay', defaultUnit: 'night', hint: 'Traditional stone/wood Pahadi huts, village homes & eco-cottages' },
+  { id: 'camp', name: 'Mountain Camp / Tent Stay', icon: Mountain, type: 'Stay', defaultUnit: 'night', hint: 'Alpine camps, base camp tents & fixed-price trek stays' },
   { id: 'stays', name: 'Homestay / Hotel', icon: Home, type: 'Stay', defaultUnit: 'night', hint: 'Rooms, cottages, luxury tents, and traditional homestays' },
+  { id: 'pahadi_culture', name: 'Pahadi Culture & Local Feast', icon: Compass, type: 'Experience', defaultUnit: 'person', hint: 'Pahadi thali, village craft, folk traditions & cultural immersion' },
   { id: 'car_rental', name: 'Car / Taxi / Cab', icon: Car, type: 'Rental', defaultUnit: 'day', hint: 'SUVs, sedans, 4x4 Boleros, and commercial cabs' },
   { id: 'bike_rental', name: 'Bike / Scooter', icon: Bike, type: 'Rental', defaultUnit: 'day', hint: 'Royal Enfields, Himalayans, mountain bikes, scooties' },
   { id: 'guides', name: 'Local Guide', icon: Compass, type: 'Guide', defaultUnit: 'day', hint: 'Trekking guides, heritage experts, Char Dham escorts' },
@@ -57,7 +60,10 @@ const ListingFormTab = ({
 
   // Initial category resolver
   const getInitialCat = () => {
-    if (!initialData) return 'stays';
+    if (!initialData) return 'pahadi_hut';
+    if (initialData.category === 'pahadi_hut') return 'pahadi_hut';
+    if (initialData.category === 'camp') return 'camp';
+    if (initialData.category === 'pahadi_culture' || initialData.listingType === 'Experience') return 'pahadi_culture';
     if (initialData.category === 'bike_rental' || initialData.category === 'scooty_rental') return 'bike_rental';
     if (initialData.category === 'car_rental' || initialData.category === 'rentals') return 'car_rental';
     if (initialData.category === 'guides' || initialData.listingType === 'Guide') return 'guides';
@@ -86,6 +92,7 @@ const ListingFormTab = ({
   const currentCatObj = categories.find(c => c.id === category) || categories[0];
   const [unit, setUnit] = useState(initialData?.pricing?.unit || currentCatObj.defaultUnit);
   const [securityDeposit, setSecurityDeposit] = useState(initialData?.pricingDetails?.securityDeposit || 0);
+  const [isFixedPrice, setIsFixedPrice] = useState(initialData?.pricingDetails?.isFixedPrice !== false);
 
   // Availability & Capacity
   const [totalUnits, setTotalUnits] = useState(initialData?.availabilityDetails?.totalUnits || 1);
@@ -183,7 +190,8 @@ const ListingFormTab = ({
       pricingDetails: {
         pricePerDay: Number(price),
         pricePerHour: 0,
-        securityDeposit: Number(securityDeposit) || 0
+        securityDeposit: Number(securityDeposit) || 0,
+        isFixedPrice: Boolean(isFixedPrice)
       },
       capacity: {
         maxGuests: Number(maxGuests) || 2
@@ -480,6 +488,23 @@ const ListingFormTab = ({
                   <p className="text-[10px] text-stone-400 mt-1">Returned to guest upon safe return of vehicle.</p>
                 </div>
               )}
+
+              <div className="sm:col-span-2">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isFixedPrice}
+                    onChange={(e) => setIsFixedPrice(e.target.checked)}
+                    className="mt-0.5 rounded accent-[#0f3d2e]"
+                  />
+                  <div>
+                    <span className="font-bold text-stone-900 block">Fixed Price Guarantee (No Hidden Surge)</span>
+                    <span className="text-[11px] text-stone-600">
+                      Displays a verified &ldquo;Fixed Price&rdquo; badge on camps, huts &amp; rentals so travelers can book without bargain friction.
+                    </span>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
         )}
@@ -495,7 +520,7 @@ const ListingFormTab = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs">
               <div>
                 <label className="block font-bold text-stone-700 mb-1">
-                  {category === 'stays' ? 'Number of Rooms Available' : 'Available Units in Fleet'}
+                  {currentCatObj.type === 'Stay' ? 'Number of Rooms / Huts Available' : 'Available Units in Fleet'}
                 </label>
                 <input
                   type="number"
@@ -508,7 +533,7 @@ const ListingFormTab = ({
 
               <div>
                 <label className="block font-bold text-stone-700 mb-1">
-                  {category === 'stays' ? 'Max Guests per Room' : 'Passenger / Group Capacity'}
+                  {currentCatObj.type === 'Stay' ? 'Max Guests per Room / Hut' : 'Passenger / Group Capacity'}
                 </label>
                 <input
                   type="number"

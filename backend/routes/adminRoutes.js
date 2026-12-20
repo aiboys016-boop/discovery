@@ -2,6 +2,7 @@ import express from 'express';
 import { 
   getAdminStats, 
   getAllBookings, 
+  createAdminBooking,
   updateBookingStatus,
   deleteBooking,
   getAllUsers,
@@ -28,6 +29,7 @@ import {
 
 router.get('/stats', protect, adminOnly, getAdminStats);
 router.get('/bookings', protect, adminOnly, getAllBookings);
+router.post('/bookings', protect, adminOnly, createAdminBooking);
 router.patch('/bookings/:id/status', protect, adminOnly, updateBookingStatus);
 router.delete('/bookings/:id', protect, adminOnly, deleteBooking);
 

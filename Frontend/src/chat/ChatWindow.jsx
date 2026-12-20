@@ -9,8 +9,9 @@ import ChatInput from './ChatInput';
 const RAW_API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const API_BASE = RAW_API_BASE.replace(/\/api\/?$/, '');
 
-export default function ChatWindow({ isOpen, onClose }) {
+export default function ChatWindow({ isOpen, onClose, initialPrompt = '' }) {
   const messagesEndRef = useRef(null);
+  const autoSentPromptRef = useRef('');
   const {
     messages, isStreaming, streamingText, activeAgent, thinkingSteps,
     addMessage, startStreaming, appendStream, finishStreaming,
@@ -21,7 +22,7 @@ export default function ChatWindow({ isOpen, onClose }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingText]);
 
-  const handleSend = async (text) => {
+  const sendPrompt = async (text) => {
     addMessage('user', text);
     clearThinkingSteps();
     startStreaming('Devbhoomi AI');
@@ -81,6 +82,15 @@ export default function ChatWindow({ isOpen, onClose }) {
 
     finishStreaming();
   };
+
+  useEffect(() => {
+    const clean = (initialPrompt || '').trim();
+    if (!isOpen || !clean || autoSentPromptRef.current === clean) return;
+    autoSentPromptRef.current = clean;
+    sendPrompt(clean);
+  }, [isOpen, initialPrompt]);
+
+  const handleSend = (text) => sendPrompt(text);
 
   const handleQuickPrompt = (text) => {
     setInputText('');

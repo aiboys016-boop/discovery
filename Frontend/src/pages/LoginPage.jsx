@@ -546,14 +546,14 @@ export default function LoginPage() {
       </div>
 
       {/* ── 2. Split Screen Main Layout ────────────────────────── */}
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 items-center gap-8 pb-12 sm:pb-16">
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 max-w-7xl w-full mx-auto px-3 py-3 sm:p-6 lg:p-8 items-start sm:items-center gap-6 lg:gap-8 pb-10 sm:pb-16">
         
         {/* Left Column: Visual Brand Hero (Hidden on Mobile, Visible on Desktop lg:col-span-5) */}
         <AuthHeroPanel />
 
         {/* Right Column: Clean Authentication Card (lg:col-span-7) */}
-        <div className="lg:col-span-7 flex flex-col items-center justify-center w-full">
-          <div className="max-w-md w-full bg-white rounded-3xl border border-stone-200/90 shadow-xl p-6 sm:p-8 relative">
+        <div className="lg:col-span-7 flex flex-col items-center justify-center w-full min-w-0">
+          <div className="max-w-md w-full bg-white rounded-2xl sm:rounded-3xl border border-stone-200/90 shadow-xl p-4 sm:p-8 relative">
             
             {/* Header Title */}
             <div className="text-center flex flex-col items-center mb-5">

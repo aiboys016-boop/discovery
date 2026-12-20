@@ -28,6 +28,7 @@ import {
 import { getDestinations } from '../api/destinationApi';
 import { getSpiritualPlaces } from '../api/spiritualApi';
 import { getActivities } from '../api/activityApi';
+import { resolveOnlineAssetUrl, getOnlineFallbackPhoto } from '../utils/onlineAssets';
 import { getStays } from '../api/stayApi';
 import { getRentals } from '../api/rentalApi';
 import { useMapStore } from '../store/mapStore';
@@ -71,13 +72,15 @@ const normalise = (raw, type, linkPrefix, labelFn) => {
     coordinates: coords,
     isApproximate: isApprox,
     locationSource: raw.locationSource,
-    image:
+    image: resolveOnlineAssetUrl(
       raw.coverImage?.url ||
       (typeof raw.coverImage === 'string' ? raw.coverImage : null) ||
       raw.image?.url ||
       (typeof raw.image === 'string' ? raw.image : null) ||
       (Array.isArray(raw.images) && raw.images[0]?.url) ||
-      (isKmvn ? '/assets/kmvn-stay.svg' : '/assets/fallback.svg'),
+      '',
+      { name: raw.name, category: isKmvn ? 'Stay' : type }
+    ) || getOnlineFallbackPhoto({ name: raw.name, category: isKmvn ? 'Stay' : type }),
     description: raw.shortDescription || raw.description || '',
     link: `${linkPrefix}/${raw.slug || raw._id}`,
     _raw: raw,

@@ -1,29 +1,10 @@
 import api from './api';
+import { ONLINE_VEHICLE_POOL } from '../utils/onlineAssets';
 
-const TWO_WHEELER_FALLBACKS = [
-  '/assets/rentals/dhanaulti-royal-enfield-himalayan/cover.jpg',
-  '/assets/rentals/srinagar-honda-activa-6g/cover.jpg',
-  '/assets/rentals/pithoragarh-royal-enfield-classic-350/cover.jpg',
-  '/assets/rentals/lansdowne-honda-activa-5g/cover.jpg',
-];
-
-const SCOOTER_FALLBACKS = [
-  '/assets/rentals/srinagar-honda-activa-6g/cover.jpg',
-  '/assets/rentals/lansdowne-honda-activa-5g/cover.jpg',
-  '/assets/rentals/bhimtal-vespa-zx-125/cover.jpg',
-];
-
-const SUV_FALLBACKS = [
-  '/assets/rentals/srinagar-mahindra-thar/cover.jpg',
-  '/assets/rentals/ranikhet-mahindra-scorpio/cover.jpg',
-  '/assets/rentals/tehri-mahindra-xuv700/cover.jpg',
-];
-
-const CAR_FALLBACKS = [
-  '/assets/rentals/nainital-toyota-innova-crysta/cover.jpg',
-  '/assets/rentals/haldwani-maruti-suzuki-dzire/cover.jpg',
-  '/assets/rentals/mussoorie-tata-nexon/cover.jpg',
-];
+const TWO_WHEELER_FALLBACKS = ONLINE_VEHICLE_POOL.twoWheeler;
+const SCOOTER_FALLBACKS = ONLINE_VEHICLE_POOL.twoWheeler;
+const SUV_FALLBACKS = ONLINE_VEHICLE_POOL.suv;
+const CAR_FALLBACKS = ONLINE_VEHICLE_POOL.cab;
 
 const pickDeterministic = (list, seed = '') => {
   let hash = 0;

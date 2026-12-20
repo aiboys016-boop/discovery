@@ -58,7 +58,7 @@ const CURATED_ACTIVITY_SLIDES = [
     altitude: '3,810m',
     badge: 'Classic Himalayan Summit',
     tag: 'Alpine Treks',
-    src: '/assets/destinations/kedarkantha_summit_view.jpg',
+    src: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80',
     fallbackSrc: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=85',
     subtitle: 'Trek pine bugyals to reach a dramatic 360° snow-clad summit overlooking Swargarohini peaks.',
     filterQuery: 'Kedarkantha'
@@ -71,7 +71,7 @@ const CURATED_ACTIVITY_SLIDES = [
     badge: 'Thermal Sky Flight',
     tag: 'Aerial Gliding',
     src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=85',
-    fallbackSrc: '/assets/destinations/uttarakhand_bugyal_panoramic.jpg',
+    fallbackSrc: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80',
     subtitle: 'Soar high above sapphire lake basins and oak-forested Kumaon valleys with experienced pilots.',
     filterQuery: 'Paragliding'
   }

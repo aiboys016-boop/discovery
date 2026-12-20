@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import RentalCard from '../components/RentalCard';
@@ -9,27 +9,27 @@ import RentalFiltersSidebar from '../components/rentals/RentalFiltersSidebar';
 import RentalDetailModal from '../components/rentals/RentalDetailModal';
 import IntercityTaxiSection from '../components/rentals/IntercityTaxiSection';
 import { useRentals } from '../hooks/useRentals';
-import { 
-  Filter, 
-  ArrowUpDown, 
-  MapPin, 
-  X, 
-  Car, 
+import {
+  Filter,
+  ArrowUpDown,
+  MapPin,
+  X,
+  Car,
   Bike,
   Navigation,
   Clock,
-  ShieldCheck, 
+  ShieldCheck,
   RotateCcw,
   Sparkles,
   AlertCircle
 } from 'lucide-react';
-import { 
-  detectBrowserLocation, 
-  findNearestHub, 
-  getStoredUserLocation, 
-  setStoredUserLocation, 
-  calculateDistanceKm, 
-  UTTARAKHAND_CITY_COORDINATES 
+import {
+  detectBrowserLocation,
+  findNearestHub,
+  getStoredUserLocation,
+  setStoredUserLocation,
+  calculateDistanceKm,
+  UTTARAKHAND_CITY_COORDINATES
 } from '../utils/geoHelpers';
 import GlobalLocationModal from '../components/GlobalLocationModal';
 
@@ -61,7 +61,7 @@ export default function Rentals() {
   const [minRating, setMinRating] = useState('0');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sortBy, setSortBy] = useState('recommended'); // 'recommended' | 'price_asc' | 'price_desc' | 'rating' | 'distance'
-  
+
   // Date States
   const todayStr = new Date().toISOString().slice(0, 10);
   const defaultEndStr = new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10);
@@ -125,7 +125,7 @@ export default function Rentals() {
       if (res.success && res.coordinates) {
         const [lat, lng] = res.coordinates;
         const nearest = findNearestHub(lat, lng, cities);
-        
+
         const locationData = {
           city: nearest?.city || res.name.split(',')[0].trim(),
           detectedName: res.name,
@@ -192,7 +192,7 @@ export default function Rentals() {
       let matchCategory = true;
       if (selectedCategory !== 'All') {
         const catTarget = selectedCategory.toLowerCase();
-        matchCategory = type.includes(catTarget) || 
+        matchCategory = type.includes(catTarget) ||
           (rental.category && rental.category.toLowerCase().includes(catTarget));
       }
 
@@ -236,10 +236,10 @@ export default function Rentals() {
       let matchVerified = true;
       if (verifiedOnly) {
         matchVerified = Boolean(
-          rental.isVerified || 
-          rental.partnerListingId || 
-          rental.isPartnerListing || 
-          rental.partnerVerified || 
+          rental.isVerified ||
+          rental.partnerListingId ||
+          rental.isPartnerListing ||
+          rental.partnerVerified ||
           rental.partnerId?.isVerified
         );
       }
@@ -299,14 +299,14 @@ export default function Rentals() {
     setSortBy('recommended');
   };
 
-  const hasActiveFilters = selectedCity !== 'All' || 
-    selectedCategory !== 'All' || 
-    transmission !== 'All' || 
-    seats !== 'All' || 
-    fuelType !== 'All' || 
-    maxBudget !== '' || 
-    minRating !== '0' || 
-    verifiedOnly || 
+  const hasActiveFilters = selectedCity !== 'All' ||
+    selectedCategory !== 'All' ||
+    transmission !== 'All' ||
+    seats !== 'All' ||
+    fuelType !== 'All' ||
+    maxBudget !== '' ||
+    minRating !== '0' ||
+    verifiedOnly ||
     Boolean(searchQuery);
 
   return (
@@ -334,32 +334,46 @@ export default function Rentals() {
                 </p>
               </div>
 
-              {/* 2-Tab Mode Switcher */}
-              <div className="inline-flex bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-xs self-center md:self-auto shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setRentalMode('self-drive')}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                    rentalMode === 'self-drive'
+              {/* 2-Tab Mode Switcher + List Vehicle / Explore CTA */}
+              <div className="flex flex-wrap items-center justify-center md:justify-end gap-2.5 self-center md:self-auto shrink-0">
+                <Link
+                  to="/explore"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 hover:border-emerald-600 text-xs font-bold text-[#0f3d2e] shadow-xs transition"
+                >
+                  <span>Explore Treks &amp; Pahadi Stays →</span>
+                </Link>
+
+                <Link
+                  to="/partner/onboarding?type=rental"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white border border-stone-200 hover:border-emerald-600 text-xs font-bold text-stone-800 hover:text-[#0f3d2e] shadow-xs transition"
+                >
+                  <span>+ List Your Car / Bike</span>
+                </Link>
+
+                <div className="inline-flex bg-white p-1.5 rounded-2xl border border-stone-200/90 shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => setRentalMode('self-drive')}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${rentalMode === 'self-drive'
                       ? 'bg-[#0f3d2e] text-white shadow-sm'
                       : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  <Bike size={15} />
-                  <span>Self-Drive &amp; Bikes</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRentalMode('taxi')}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                    rentalMode === 'taxi'
+                      }`}
+                  >
+                    <Bike size={15} />
+                    <span>Self-Drive &amp; Bikes</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRentalMode('taxi')}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${rentalMode === 'taxi'
                       ? 'bg-[#0f3d2e] text-white shadow-sm'
                       : 'text-stone-600 hover:text-stone-900'
-                  }`}
-                >
-                  <Navigation size={15} />
-                  <span>Intercity Taxi &amp; Max</span>
-                </button>
+                      }`}
+                  >
+                    <Navigation size={15} />
+                    <span>Intercity Taxi &amp; Max</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -381,20 +395,24 @@ export default function Rentals() {
                       key={opt.id}
                       type="button"
                       onClick={() => setDurationPreset(opt.id)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                        durationPreset === opt.id
-                          ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
-                          : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
-                      }`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${durationPreset === opt.id
+                        ? 'bg-emerald-50 border-emerald-600 text-emerald-900'
+                        : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'
+                        }`}
                     >
                       {opt.label}
                     </button>
                   ))}
                 </div>
 
-                <RentalSearchCard 
+                <RentalSearchCard
                   searchQuery={searchQuery}
-                  onSearchQueryChange={setSearchQuery}
+                  onSearchQueryChange={(val) => {
+                    setSearchQuery(val);
+                    if (val && selectedCity !== 'All') {
+                      setSelectedCity('All');
+                    }
+                  }}
                   selectedCity={selectedCity}
                   onCityChange={setSelectedCity}
                   cities={cities}
@@ -427,256 +445,256 @@ export default function Rentals() {
 
         {/* ── 3. Marketplace Body Layout (Self-Drive Filters Left, Results Right) ── */}
         {rentalMode === 'self-drive' && (
-        <section id="marketplace-results" className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full flex-grow">
-          
-          {/* Mobile Filter & Sort Bar (< 1024px) */}
-          <div className="lg:hidden mb-5 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setShowMobileFilterModal(true)}
-              className="flex-1 py-2.5 px-4 bg-white rounded-xl border border-stone-200 shadow-xs flex items-center justify-center gap-2 text-xs font-bold text-stone-800 cursor-pointer active:scale-98"
-            >
-              <Filter size={14} className="text-emerald-800" />
-              <span>Filters {hasActiveFilters && '•'}</span>
-            </button>
+          <section id="marketplace-results" className="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full flex-grow">
 
-            <div className="relative shrink-0">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="py-2.5 px-3.5 bg-white rounded-xl border border-stone-200 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-700 cursor-pointer"
+            {/* Mobile Filter & Sort Bar (< 1024px) */}
+            <div className="lg:hidden mb-5 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setShowMobileFilterModal(true)}
+                className="flex-1 py-2.5 px-4 bg-white rounded-xl border border-stone-200 shadow-xs flex items-center justify-center gap-2 text-xs font-bold text-stone-800 cursor-pointer active:scale-98"
               >
-                <option value="recommended">Recommended</option>
-                <option value="price_asc">Price: Low to High</option>
-                <option value="price_desc">Price: High to Low</option>
-                <option value="rating">Highest Rated</option>
-                <option value="distance">Nearest to You</option>
-              </select>
-            </div>
-          </div>
+                <Filter size={14} className="text-emerald-800" />
+                <span>Filters {hasActiveFilters && '•'}</span>
+              </button>
 
-          <div className="flex items-start gap-8">
-            
-            {/* Desktop Left Sidebar: Collapsible Filters */}
-            <aside className="hidden lg:block w-72 shrink-0 sticky top-24">
-              <RentalFiltersSidebar 
-                selectedCategory={selectedCategory}
-                onCategoryChange={setSelectedCategory}
-                transmission={transmission}
-                onTransmissionChange={setTransmission}
-                seats={seats}
-                onSeatsChange={setSeats}
-                fuelType={fuelType}
-                onFuelTypeChange={setFuelType}
-                maxBudget={maxBudget}
-                onMaxBudgetChange={setMaxBudget}
-                minRating={minRating}
-                onMinRatingChange={setMinRating}
-                verifiedOnly={verifiedOnly}
-                onVerifiedOnlyChange={setVerifiedOnly}
-                onResetFilters={handleResetFilters}
-              />
-            </aside>
-
-            {/* Main Center Area: Results Header & Grid */}
-            <div className="flex-1 w-full min-w-0">
-              
-              {/* Results Control Bar */}
-              <div className="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm sm:text-base font-black text-stone-900 tracking-tight">
-                    {loading ? (
-                      'Loading verified fleets...'
-                    ) : (
-                      <>
-                        <span className="text-emerald-800">{filteredRentals.length}</span> {filteredRentals.length === 1 ? 'vehicle' : 'vehicles'} available
-                        {selectedCity !== 'All' && <span> in {selectedCity}</span>}
-                      </>
-                    )}
-                  </h2>
-                  <p className="text-[11px] text-stone-500 mt-0.5">
-                    Verified pricing &amp; doorstep handover from authorized Himalayan partners.
-                  </p>
-                </div>
-
-                {/* Desktop Sort Dropdown */}
-                <div className="hidden sm:flex items-center gap-2 shrink-0">
-                  <span className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1">
-                    <ArrowUpDown size={12} />
-                    <span>Sort by:</span>
-                  </span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="px-3 py-1.5 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-700 cursor-pointer"
-                  >
-                    <option value="recommended">Recommended</option>
-                    <option value="price_asc">Price: Low → High</option>
-                    <option value="price_desc">Price: High → Low</option>
-                    <option value="rating">Customer Rating</option>
-                    <option value="distance">Distance from GPS</option>
-                  </select>
-                </div>
+              <div className="relative shrink-0">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="py-2.5 px-3.5 bg-white rounded-xl border border-stone-200 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-700 cursor-pointer"
+                >
+                  <option value="recommended">Recommended</option>
+                  <option value="price_asc">Price: Low to High</option>
+                  <option value="price_desc">Price: High to Low</option>
+                  <option value="rating">Highest Rated</option>
+                  <option value="distance">Nearest to You</option>
+                </select>
               </div>
+            </div>
 
-              {/* Active Filter Badges */}
-              {hasActiveFilters && (
-                <div className="flex items-center gap-1.5 flex-wrap mb-5">
-                  <span className="text-xs font-bold text-stone-400 mr-1">Active filters:</span>
-                  
-                  {selectedCity !== 'All' && (
-                    <button
-                      onClick={() => setSelectedCity('All')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
+            <div className="flex items-start gap-8">
+
+              {/* Desktop Left Sidebar: Collapsible Filters */}
+              <aside className="hidden lg:block w-72 shrink-0 sticky top-24">
+                <RentalFiltersSidebar
+                  selectedCategory={selectedCategory}
+                  onCategoryChange={setSelectedCategory}
+                  transmission={transmission}
+                  onTransmissionChange={setTransmission}
+                  seats={seats}
+                  onSeatsChange={setSeats}
+                  fuelType={fuelType}
+                  onFuelTypeChange={setFuelType}
+                  maxBudget={maxBudget}
+                  onMaxBudgetChange={setMaxBudget}
+                  minRating={minRating}
+                  onMinRatingChange={setMinRating}
+                  verifiedOnly={verifiedOnly}
+                  onVerifiedOnlyChange={setVerifiedOnly}
+                  onResetFilters={handleResetFilters}
+                />
+              </aside>
+
+              {/* Main Center Area: Results Header & Grid */}
+              <div className="flex-1 w-full min-w-0">
+
+                {/* Results Control Bar */}
+                <div className="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-black text-stone-900 tracking-tight">
+                      {loading ? (
+                        'Loading verified fleets...'
+                      ) : (
+                        <>
+                          <span className="text-emerald-800">{filteredRentals.length}</span> {filteredRentals.length === 1 ? 'vehicle' : 'vehicles'} available
+                          {selectedCity !== 'All' && <span> in {selectedCity}</span>}
+                        </>
+                      )}
+                    </h2>
+                    <p className="text-[11px] text-stone-500 mt-0.5">
+                      Verified pricing &amp; doorstep handover from authorized Himalayan partners.
+                    </p>
+                  </div>
+
+                  {/* Desktop Sort Dropdown */}
+                  <div className="hidden sm:flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1">
+                      <ArrowUpDown size={12} />
+                      <span>Sort by:</span>
+                    </span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="px-3 py-1.5 bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 text-xs font-bold text-stone-800 focus:outline-none focus:border-emerald-700 cursor-pointer"
                     >
-                      <span>📍 {selectedCity}</span>
-                      <X size={12} />
-                    </button>
-                  )}
-
-                  {selectedCategory !== 'All' && (
-                    <button
-                      onClick={() => setSelectedCategory('All')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
-                    >
-                      <span>🚗 {selectedCategory}</span>
-                      <X size={12} />
-                    </button>
-                  )}
-
-                  {transmission !== 'All' && (
-                    <button
-                      onClick={() => setTransmission('All')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
-                    >
-                      <span>⚙️ {transmission}</span>
-                      <X size={12} />
-                    </button>
-                  )}
-
-                  {maxBudget && (
-                    <button
-                      onClick={() => setMaxBudget('')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
-                    >
-                      <span>₹ Max {maxBudget}</span>
-                      <X size={12} />
-                    </button>
-                  )}
-
-                  {verifiedOnly && (
-                    <button
-                      onClick={() => setVerifiedOnly(false)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-semibold cursor-pointer"
-                    >
-                      <span>✓ Verified Only</span>
-                      <X size={12} />
-                    </button>
-                  )}
-
-                  <button
-                    onClick={handleResetFilters}
-                    className="text-xs text-emerald-800 hover:text-emerald-950 font-bold underline ml-1 cursor-pointer"
-                  >
-                    Clear all
-                  </button>
+                      <option value="recommended">Recommended</option>
+                      <option value="price_asc">Price: Low → High</option>
+                      <option value="price_desc">Price: High → Low</option>
+                      <option value="rating">Customer Rating</option>
+                      <option value="distance">Distance from GPS</option>
+                    </select>
+                  </div>
                 </div>
-              )}
 
-              {/* ── 4. Rental Inventory Grid ── */}
-              <div id="rentals-grid" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 scroll-mt-24">
-                {loading ? (
-                  <div className="col-span-full text-center py-20 bg-white rounded-3xl border border-stone-200/80">
-                    <div className="w-10 h-10 border-3 border-emerald-800 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                    <p className="text-stone-700 font-bold text-sm">Loading verified vehicle inventory...</p>
-                    <p className="text-stone-400 text-xs mt-1">Connecting to Uttarakhand partner database</p>
-                  </div>
-                ) : error ? (
-                  <div className="col-span-full text-center py-16 px-4 bg-white rounded-3xl border border-stone-200">
-                    <div className="max-w-md mx-auto text-center">
-                      <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center mx-auto mb-3">
-                        <AlertCircle size={24} />
-                      </div>
-                      <h3 className="text-base font-bold text-stone-900 mb-1">
-                        Unable to load rentals right now
-                      </h3>
-                      <p className="text-xs text-stone-500 mb-4">
-                        {error}
-                      </p>
+                {/* Active Filter Badges */}
+                {hasActiveFilters && (
+                  <div className="flex items-center gap-1.5 flex-wrap mb-5">
+                    <span className="text-xs font-bold text-stone-400 mr-1">Active filters:</span>
+
+                    {selectedCity !== 'All' && (
                       <button
-                        type="button"
-                        onClick={() => refetch()}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0f3d2e] hover:bg-[#144c3a] text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+                        onClick={() => setSelectedCity('All')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
                       >
-                        <RotateCcw size={14} />
-                        <span>Retry Loading Fleets</span>
+                        <span>📍 {selectedCity}</span>
+                        <X size={12} />
                       </button>
-                    </div>
-                  </div>
-                ) : paginatedRentals.length > 0 ? (
-                  paginatedRentals.map(rental => (
-                    <RentalCard 
-                      key={rental.id || rental._id} 
-                      rental={rental} 
-                      userCoords={userLocation?.coordinates}
-                      startDate={startDate}
-                      endDate={endDate}
-                      onOpenDetail={(r) => setSelectedRentalForDetail(r)}
-                    />
-                  ))
-                ) : (
-                  /* ── Empty State (Section 24) ── */
-                  <div className="col-span-full py-16 px-4 bg-white rounded-3xl border border-stone-200 text-center">
-                    <div className="max-w-md mx-auto">
-                      <div className="w-12 h-12 rounded-2xl bg-stone-100 text-stone-500 flex items-center justify-center mx-auto mb-3">
-                        <Car size={24} />
-                      </div>
-                      <h3 className="text-base font-bold text-stone-900 mb-1">
-                        No verified rentals found {selectedCity !== 'All' ? `in ${selectedCity}` : ''}
-                      </h3>
-                      <p className="text-xs text-stone-500 mb-5 leading-relaxed">
-                        Try clearing your filters or select one of the major gateway hubs like Haldwani, Kathgodam or Dehradun.
-                      </p>
+                    )}
 
-                      <div className="flex items-center justify-center gap-2 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={handleResetFilters}
-                          className="px-4 py-2 bg-[#0f3d2e] text-white rounded-xl text-xs font-bold transition cursor-pointer hover:bg-[#144c3a]"
-                        >
-                          Clear All Filters
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedCity('Haldwani');
-                            setSearchQuery('');
-                          }}
-                          className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-bold transition cursor-pointer"
-                        >
-                          Browse Haldwani Fleets
-                        </button>
-                      </div>
-                    </div>
+                    {selectedCategory !== 'All' && (
+                      <button
+                        onClick={() => setSelectedCategory('All')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
+                      >
+                        <span>🚗 {selectedCategory}</span>
+                        <X size={12} />
+                      </button>
+                    )}
+
+                    {transmission !== 'All' && (
+                      <button
+                        onClick={() => setTransmission('All')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
+                      >
+                        <span>⚙️ {transmission}</span>
+                        <X size={12} />
+                      </button>
+                    )}
+
+                    {maxBudget && (
+                      <button
+                        onClick={() => setMaxBudget('')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-800 text-xs font-semibold cursor-pointer"
+                      >
+                        <span>₹ Max {maxBudget}</span>
+                        <X size={12} />
+                      </button>
+                    )}
+
+                    {verifiedOnly && (
+                      <button
+                        onClick={() => setVerifiedOnly(false)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-semibold cursor-pointer"
+                      >
+                        <span>✓ Verified Only</span>
+                        <X size={12} />
+                      </button>
+                    )}
+
+                    <button
+                      onClick={handleResetFilters}
+                      className="text-xs text-emerald-800 hover:text-emerald-950 font-bold underline ml-1 cursor-pointer"
+                    >
+                      Clear all
+                    </button>
                   </div>
                 )}
-              </div>
 
-              {/* Pagination */}
-              {!loading && !error && filteredRentals.length > ITEMS_PER_PAGE && (
-                <div className="mt-8">
-                  <Pagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={setCurrentPage}
-                    scrollTargetId="rentals-grid"
-                  />
+                {/* ── 4. Rental Inventory Grid ── */}
+                <div id="rentals-grid" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6 scroll-mt-24">
+                  {loading ? (
+                    <div className="col-span-full text-center py-20 bg-white rounded-3xl border border-stone-200/80">
+                      <div className="w-10 h-10 border-3 border-emerald-800 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                      <p className="text-stone-700 font-bold text-sm">Loading verified vehicle inventory...</p>
+                      <p className="text-stone-400 text-xs mt-1">Connecting to Uttarakhand partner database</p>
+                    </div>
+                  ) : error ? (
+                    <div className="col-span-full text-center py-16 px-4 bg-white rounded-3xl border border-stone-200">
+                      <div className="max-w-md mx-auto text-center">
+                        <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center mx-auto mb-3">
+                          <AlertCircle size={24} />
+                        </div>
+                        <h3 className="text-base font-bold text-stone-900 mb-1">
+                          Unable to load rentals right now
+                        </h3>
+                        <p className="text-xs text-stone-500 mb-4">
+                          {error}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => refetch()}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#0f3d2e] hover:bg-[#144c3a] text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+                        >
+                          <RotateCcw size={14} />
+                          <span>Retry Loading Fleets</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : paginatedRentals.length > 0 ? (
+                    paginatedRentals.map(rental => (
+                      <RentalCard
+                        key={rental.id || rental._id}
+                        rental={rental}
+                        userCoords={userLocation?.coordinates}
+                        startDate={startDate}
+                        endDate={endDate}
+                        onOpenDetail={(r) => setSelectedRentalForDetail(r)}
+                      />
+                    ))
+                  ) : (
+                    /* ── Empty State (Section 24) ── */
+                    <div className="col-span-full py-16 px-4 bg-white rounded-3xl border border-stone-200 text-center">
+                      <div className="max-w-md mx-auto">
+                        <div className="w-12 h-12 rounded-2xl bg-stone-100 text-stone-500 flex items-center justify-center mx-auto mb-3">
+                          <Car size={24} />
+                        </div>
+                        <h3 className="text-base font-bold text-stone-900 mb-1">
+                          No verified rentals found {selectedCity !== 'All' ? `in ${selectedCity}` : ''}
+                        </h3>
+                        <p className="text-xs text-stone-500 mb-5 leading-relaxed">
+                          Try clearing your filters or select one of the major gateway hubs like Haldwani, Kathgodam or Dehradun.
+                        </p>
+
+                        <div className="flex items-center justify-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={handleResetFilters}
+                            className="px-4 py-2 bg-[#0f3d2e] text-white rounded-xl text-xs font-bold transition cursor-pointer hover:bg-[#144c3a]"
+                          >
+                            Clear All Filters
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCity('Haldwani');
+                              setSearchQuery('');
+                            }}
+                            className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-bold transition cursor-pointer"
+                          >
+                            Browse Haldwani Fleets
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
 
+                {/* Pagination */}
+                {!loading && !error && filteredRentals.length > ITEMS_PER_PAGE && (
+                  <div className="mt-8">
+                    <Pagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={setCurrentPage}
+                      scrollTargetId="rentals-grid"
+                    />
+                  </div>
+                )}
+
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
         )}
       </main>
 
@@ -694,7 +712,7 @@ export default function Rentals() {
         <div className="lg:hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end justify-center p-0 animate-in fade-in duration-200">
           <div className="fixed inset-0" onClick={() => setShowMobileFilterModal(false)} />
           <div className="relative w-full z-10">
-            <RentalFiltersSidebar 
+            <RentalFiltersSidebar
               selectedCategory={selectedCategory}
               onCategoryChange={setSelectedCategory}
               transmission={transmission}
@@ -718,9 +736,9 @@ export default function Rentals() {
       )}
 
       {/* Global Location Modal */}
-      <GlobalLocationModal 
-        isOpen={showLocationModal} 
-        onClose={() => setShowLocationModal(false)} 
+      <GlobalLocationModal
+        isOpen={showLocationModal}
+        onClose={() => setShowLocationModal(false)}
       />
 
       <Footer />

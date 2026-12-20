@@ -1,6 +1,6 @@
 # Discovery Uttarakhand — Documentation Index
 
-Only the **10 living engineering docs** live at the top level of `docs/`. Historical phase audits, migration logs, and hackathon presentations are preserved under `docs/archive/`.
+Only the **living engineering docs** live in `docs/`:
 
 | Doc | Scope |
 |---|---|
@@ -14,5 +14,5 @@ Only the **10 living engineering docs** live at the top level of `docs/`. Histor
 | [LOCAL_DEVELOPMENT_SETUP.md](LOCAL_DEVELOPMENT_SETUP.md) | Local env setup and run commands |
 | [PRODUCTION_DEPLOYMENT.md](PRODUCTION_DEPLOYMENT.md) | Cloudflare Pages, Render, Docker deployment |
 | [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) | Pre-release security verification checklist |
+| [2026-12-20-CHANGES-AND-STATUS.md](2026-12-20-CHANGES-AND-STATUS.md) | 20 Dec 2026 changelog, live DB/Cloudinary image audit & remaining roadmap |
 
-Historical files: `docs/archive/` (phase reports, audits) and `docs/archive/root-legacy/` (original PRDs, PDF, HTML slides).

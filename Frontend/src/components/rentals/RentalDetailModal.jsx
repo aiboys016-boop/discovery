@@ -15,7 +15,9 @@ import {
   Calendar,
   Lock,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  Phone,
+  MessageCircle
 } from 'lucide-react';
 import { getCardImages } from '../../utils/imageHelpers';
 
@@ -87,7 +89,7 @@ export default function RentalDetailModal({
                 alt={rental.name}
                 className="w-full h-full object-cover transition-opacity duration-300"
                 onError={(e) => {
-                  e.currentTarget.src = '/assets/pickup-1.jpg';
+                  e.currentTarget.src = 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80';
                 }}
               />
             ) : (
@@ -222,14 +224,34 @@ export default function RentalDetailModal({
                 </span>
               </div>
 
-              <div className="flex items-center gap-3">
-                <Link
-                  to={`/rentals/${rentalSlug}`}
-                  className="px-4 py-2.5 rounded-xl border border-stone-200 hover:border-stone-400 bg-white text-stone-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Full Listing Page</span>
-                  <ExternalLink size={13} />
-                </Link>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {(() => {
+                  const rawPhone = String(rental.phone || rental.contactPhone || rental.partnerId?.phone || '8126552228').replace(/\D/g, '');
+                  const waPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+                  const waText = encodeURIComponent(
+                    `Hi, I want to rent ${rental.name} in ${locationText}${startDate && endDate ? ` from ${startDate} to ${endDate}` : ''}. Is it available?`
+                  );
+                  return (
+                    <>
+                      <a
+                        href={`https://wa.me/${waPhone}?text=${waText}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold transition flex items-center gap-1.5"
+                      >
+                        <MessageCircle size={14} className="text-emerald-700" />
+                        <span>WhatsApp</span>
+                      </a>
+                      <a
+                        href={`tel:+${waPhone}`}
+                        className="px-3.5 py-2.5 rounded-xl border border-stone-200 hover:border-stone-400 bg-white text-stone-700 text-xs font-bold transition flex items-center gap-1.5"
+                      >
+                        <Phone size={13} />
+                        <span>Call</span>
+                      </a>
+                    </>
+                  );
+                })()}
 
                 <Link
                   to={checkoutUrl}

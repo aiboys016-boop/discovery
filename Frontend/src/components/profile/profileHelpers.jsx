@@ -1,4 +1,5 @@
 import React from 'react';
+import { resolveOnlineAssetUrl, getOnlineFallbackPhoto } from '../../utils/onlineAssets';
 
 // ── Skeleton Loader ──────────────────────────────────────────────────────────
 export const CardSkeleton = () => (
@@ -33,16 +34,16 @@ export const getItemRoute = (itemType, item) => {
 
 // ── Helper to resolve cover image ────────────────────────────────────────────
 export const getItemImage = (item, itemType) => {
-  if (!item) return '/assets/fallback.svg';
-  if (item.coverImage?.url) return item.coverImage.url;
-  if (typeof item.coverImage === 'string' && item.coverImage) return item.coverImage;
-  if (item.image?.url) return item.image.url;
-  if (typeof item.image === 'string' && item.image) return item.image;
-  if (Array.isArray(item.images) && item.images.length > 0) {
-    const first = item.images[0];
-    if (first?.url) return first.url;
-    if (typeof first === 'string' && first) return first;
-  }
-  if (itemType === 'Stay' || item.name?.includes('KMVN')) return '/assets/kmvn-stay.svg';
-  return '/assets/fallback.svg';
+  if (!item) return getOnlineFallbackPhoto({ category: itemType || 'Place' });
+  const rawUrl =
+    item.coverImage?.url ||
+    (typeof item.coverImage === 'string' ? item.coverImage : null) ||
+    item.image?.url ||
+    (typeof item.image === 'string' ? item.image : null) ||
+    (Array.isArray(item.images) && item.images.length > 0
+      ? (item.images[0]?.url || (typeof item.images[0] === 'string' ? item.images[0] : null))
+      : null) ||
+    '';
+  return resolveOnlineAssetUrl(rawUrl, { name: item.name || item.title, category: itemType || item.category || 'Place' })
+    || getOnlineFallbackPhoto({ name: item.name || item.title, category: itemType || item.category || 'Place' });
 };

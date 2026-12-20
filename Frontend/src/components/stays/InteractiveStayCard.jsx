@@ -12,27 +12,7 @@ import {
 import { getCardImages, getAssetUrl } from '../../utils/imageHelpers';
 import { getStayImages } from '../../utils/getStayImage';
 
-// Curated high-res authentic Uttarakhand mountain stay photo banks (100% Verified Local & Mountain Assets)
-// eslint-disable-next-line no-unused-vars
-const REAL_STAY_PHOTO_BANKS = [
-  [
-    getAssetUrl('/assets/stay-1.jpg'),
-    getAssetUrl('/assets/stay-2.jpg'),
-    getAssetUrl('/assets/stay-3.jpg')
-  ],
-  [
-    getAssetUrl('/assets/stay-4.jpg'),
-    getAssetUrl('/assets/stay-5.jpg'),
-    getAssetUrl('/assets/stay-6.jpg')
-  ],
-  [
-    getAssetUrl('/assets/stay-2.jpg'),
-    getAssetUrl('/assets/stay-4.jpg'),
-    getAssetUrl('/assets/stay-1.jpg')
-  ]
-];
-
-// Interactive Stay Card with Story-Style (- - -) Photo Cycling, Google Images, Real Calling & Escrow Protection
+// Interactive Stay Card with Story-Style (- - -) Photo Cycling & Online Photography
 export default function InteractiveStayCard({ stay, index, isFav, onToggleFav, onAddToTrip, onPlan, onOpenLightbox }) {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [dynamicImages, setDynamicImages] = useState([]);

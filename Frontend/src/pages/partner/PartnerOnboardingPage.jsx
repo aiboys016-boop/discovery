@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { 
   Building2, 
   User, 
@@ -61,14 +61,24 @@ const BUSINESS_TYPES = [
 
 export default function PartnerOnboardingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { currentUser, updateUser } = useAuth();
+
+  const initialTypeParam = (searchParams.get('type') || '').toLowerCase();
+  const resolvedInitialType = initialTypeParam === 'rental'
+    ? 'VehicleRental'
+    : initialTypeParam === 'taxi'
+      ? 'TransportOperator'
+      : initialTypeParam === 'guide'
+        ? 'Guide'
+        : 'Homestay';
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Form Fields
-  const [partnerType, setPartnerType] = useState('Homestay');
+  const [partnerType, setPartnerType] = useState(resolvedInitialType);
   const [businessName, setBusinessName] = useState('');
   const [legalName, setLegalName] = useState('');
   const [contactPerson, setContactPerson] = useState(currentUser?.name || '');

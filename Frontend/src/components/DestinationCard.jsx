@@ -1,7 +1,7 @@
 import React from 'react';
 import { MapPin, Heart, ShieldCheck, Coins } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getCardImages, getHimalayanFallbackImage } from '../utils/imageHelpers';
+import { getAssetUrl, getCardImages, getHimalayanFallbackImage } from '../utils/imageHelpers';
 import { useFreshImage } from '../utils/images';
 import { useFavorites } from '../context/FavoritesContext';
 
@@ -26,21 +26,27 @@ const DestinationCard = ({ destination, distance }) => {
   const locationParts = [destination.district, destination.region].filter(Boolean);
   const locationLabel = locationParts.length > 0 ? locationParts.join(' • ') : (destination.district || 'Uttarakhand');
 
-  // 1. Gather all available photos (DB images array, gallery, local mapping)
+  // 1. Gather all available photos normalized to online URLs
   const allImages = React.useMemo(() => {
     const list = [];
-    if (typeof destination.coverImage === 'string' && destination.coverImage) list.push(destination.coverImage);
-    else if (destination.coverImage?.url) list.push(destination.coverImage.url);
-    if (destination.image) list.push(destination.image);
-    if (destination.imageUrl) list.push(destination.imageUrl);
+    const pushUrl = (raw) => {
+      if (!raw || typeof raw !== 'string') return;
+      const resolved = getAssetUrl(raw);
+      if (resolved && !resolved.startsWith('data:image/svg')) list.push(resolved);
+    };
+
+    if (typeof destination.coverImage === 'string') pushUrl(destination.coverImage);
+    else if (destination.coverImage?.url) pushUrl(destination.coverImage.url);
+    pushUrl(destination.image);
+    pushUrl(destination.imageUrl);
 
     const helperImages = getCardImages(destination);
-    if (Array.isArray(helperImages)) list.push(...helperImages);
+    if (Array.isArray(helperImages)) helperImages.forEach(pushUrl);
 
     if (Array.isArray(destination.gallery)) {
       destination.gallery.forEach((g) => {
-        if (typeof g === 'string') list.push(g);
-        else if (g?.url) list.push(g.url);
+        if (typeof g === 'string') pushUrl(g);
+        else if (g?.url) pushUrl(g.url);
       });
     }
 

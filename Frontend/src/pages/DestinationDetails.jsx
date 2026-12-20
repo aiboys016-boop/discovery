@@ -5,42 +5,27 @@ import Footer from '../components/Footer';
 import ReviewSection from '../components/ReviewSection';
 import DestinationMap from '../components/DestinationMap';
 import GooglePlacesRadarWidget from '../components/GooglePlacesRadarWidget';
-import DestinationWeatherCard from '../components/widgets/DestinationWeatherCard';
-import { getDestinationBySlug, getDestinationRelated } from '../api/destinationApi';
+import { getDestinationBySlug, getDestinationRelated, getDestinationExplore } from '../api/destinationApi';
+import SmartSuggestionStrip from '../components/destinations/SmartSuggestionStrip';
+import GoogleReviewsWidget from '../components/reviews/GoogleReviewsWidget';
+import InstagramCultureFeed from '../components/culture/InstagramCultureFeed';
 import { useAuth } from '../context/AuthContext';
 import { useMapStore } from '../store/mapStore';
 import api from '../api/api';
 import { 
   MapPin, 
   Star, 
-  Calendar, 
-  ArrowLeft, 
   Heart, 
   Mountain, 
-  Compass, 
-  Clock, 
   Sparkles,
-  ChevronRight,
   Share2,
   Check,
-  Zap,
-  Navigation,
   AlertTriangle,
-  Radio,
-  ChevronLeft,
-  X,
-  Send,
-  Hotel,
-  Car,
-  Activity as ActivityIcon,
-  Camera,
-  ShieldCheck,
-  Maximize2
+  Car
 } from 'lucide-react';
 import { 
   getHimalayanFallbackImage, 
   getRealDestinationPhotos, 
-  getAssetUrl, 
   getEntityPlaceholderSvg,
   handleEntityImageError
 } from '../utils/imageHelpers';
@@ -61,10 +46,11 @@ export default function DestinationDetails() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { requireAuth } = useAuth();
-  const { tripDestinations } = useMapStore();
+  const { tripDestinations, activeTripSession } = useMapStore();
 
   const [destination, setDestination] = useState(null);
   const [related, setRelated] = useState(null);
+  const [exploreData, setExploreData] = useState(null);
   const [loadingDest, setLoadingDest] = useState(true);
   const [destError, setDestError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
@@ -72,14 +58,21 @@ export default function DestinationDetails() {
   const [copilotPrompt, setCopilotPrompt] = useState('');
   const [activePhotoIdx, setActivePhotoIdx] = useState(null);
   const [heroPhotoIndex, setHeroPhotoIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [showAllPhotosModal, setShowAllPhotosModal] = useState(false);
 
-  const tripIds = useMemo(
-    () => new Set((Array.isArray(tripDestinations) ? tripDestinations : []).map((d) => d._id || d.id || d.slug)),
-    [tripDestinations]
-  );
+  const tripIds = useMemo(() => {
+    const ids = new Set((Array.isArray(tripDestinations) ? tripDestinations : []).map((d) => d._id || d.id || d.slug));
+    (activeTripSession?.dayPlans || []).forEach((day) => {
+      [...(day.activities || []), ...(day.stays || []), ...(day.rentals || [])].forEach((entry) => {
+        if (entry?._id) ids.add(entry._id);
+        if (entry?.id) ids.add(entry.id);
+        if (entry?.slug) ids.add(entry.slug);
+      });
+    });
+    return ids;
+  }, [tripDestinations, activeTripSession]);
 
   const isInTrip = useMemo(() => {
     if (!destination) return false;
@@ -117,7 +110,16 @@ export default function DestinationDetails() {
         }
       });
 
-    // Fetch related items (stays, activities, guides)
+    // Fetch related items (stays, activities, guides) and zero-token explore brief in parallel
+    setExploreData(null);
+    getDestinationExplore(slug)
+      .then((res) => {
+        if (res && res.success) {
+          setExploreData(res);
+        }
+      })
+      .catch(() => {});
+
     getDestinationRelated(slug)
       .then((res) => {
         if (res && res.success && res.data) {
@@ -163,11 +165,31 @@ export default function DestinationDetails() {
     });
   };
 
-  // Share link handler
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopiedShare(true);
-    setTimeout(() => setCopiedShare(false), 2000);
+  // Share link handler with clipboard + Web Share fallback
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else if (navigator.share) {
+        await navigator.share({ title: destination?.name || 'Discovery Uttarakhand', url: shareUrl });
+      } else {
+        const input = document.createElement('input');
+        input.value = shareUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      try {
+        await navigator.clipboard?.writeText(shareUrl);
+        setCopiedShare(true);
+        setTimeout(() => setCopiedShare(false), 2000);
+      } catch {}
+    }
   };
 
   // Submit to Copilot
@@ -177,14 +199,16 @@ export default function DestinationDetails() {
     navigate(`/copilot?q=${encodeURIComponent(prompt)}`);
   };
 
-  // Build Curated List of Top 5-6 Photos (Database images + High-res photography + curated fallbacks)
+  // Build Curated List of Top 5-6 Distinct Online Photos
   const allGalleryPhotos = useMemo(() => {
     const list = [];
     const seenUrls = new Set();
 
-    const addPhoto = (url, photographer = 'Himalayan Visual Archive', alt = '') => {
-      if (!url || typeof url !== 'string' || seenUrls.has(url)) return;
-      if (/luhut|pandjaitan|kuyper|indonesia/i.test(url)) return;
+    const addPhoto = (rawUrl, photographer = 'Himalayan Visual Archive', alt = '') => {
+      if (!rawUrl || typeof rawUrl !== 'string') return;
+      if (/luhut|pandjaitan|kuyper|indonesia|placeholder|kmvn-stay\.svg|fallback\.svg/i.test(rawUrl) || rawUrl.startsWith('data:image/svg')) return;
+      const url = getAssetUrl(rawUrl) || rawUrl;
+      if (!url || seenUrls.has(url)) return;
       seenUrls.add(url);
       const cleanPhotographer = (photographer || 'Himalayan Visual Archive')
         .replace(/Pexels\s*•?\s*/gi, '')
@@ -287,7 +311,28 @@ export default function DestinationDetails() {
 
   const aboutText = destination.description || destination.shortDescription || '';
   const isLongAbout = aboutText.length > 340;
-  const bestTime = destination.bestTimeToVisit || 'April – November';
+
+  const formatBestTime = (raw) => {
+    if (!raw) return 'April – November';
+    const trimmed = String(raw).trim();
+    if (/^\d+(?:\s*,\s*\d+)+$/.test(trimmed)) {
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const nums = trimmed
+        .split(',')
+        .map((n) => parseInt(n.trim(), 10))
+        .filter((n) => n >= 1 && n <= 12);
+      if (nums.length > 0) {
+        const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+        if (isContiguous && nums.length > 1) {
+          return `${MONTHS[nums[0] - 1]} – ${MONTHS[nums[nums.length - 1] - 1]}`;
+        }
+        return nums.map((n) => MONTHS[n - 1]).join(', ');
+      }
+    }
+    return trimmed;
+  };
+
+  const bestTime = formatBestTime(destination.bestTimeToVisit);
   const durationText = destination.idealDuration || destination.duration || '2 - 4 Days';
   const ratingVal = destination?.rating && destination.rating > 0 ? destination.rating : '4.8';
   const reviewCount = destination?.reviewCount || destination?.totalReviews || (Array.isArray(destination?.reviews) ? destination.reviews.length : null);
@@ -331,7 +376,7 @@ export default function DestinationDetails() {
     : parseInt((CANONICAL_ALTITUDES[destination.slug] || CANONICAL_ALTITUDES[destination.name?.toLowerCase()] || '2000').replace(/,/g, ''), 10);
 
   const thingsToDo = related?.thingsToDo || [];
-  const stays = related?.stays || [];
+  const stays = (exploreData?.stays?.length ? exploreData.stays : related?.stays) || [];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#fdfbf7] text-stone-800 font-sans selection:bg-[#00FF88] selection:text-stone-950">
@@ -339,74 +384,7 @@ export default function DestinationDetails() {
       {/* ── 1. Top Navbar ── */}
       <Navbar />
 
-      {/* ── 2. Editorial Jump Navigation & Breadcrumbs Bar ── */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-xl border-b border-stone-200/80 px-4 lg:px-8 py-2.5 shadow-xs transition-all">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          
-          {/* Breadcrumbs */}
-          <nav className="flex items-center gap-2 text-xs font-semibold text-stone-500 overflow-x-auto no-scrollbar shrink-0">
-            <Link to="/" className="hover:text-[#0f3d2e] transition whitespace-nowrap">Home</Link>
-            <span className="text-stone-300">/</span>
-            <Link to="/explore" className="hover:text-[#0f3d2e] transition whitespace-nowrap">Explore</Link>
-            <span className="text-stone-300">/</span>
-            <span className="text-stone-400 whitespace-nowrap">{destination.district}</span>
-            <span className="text-stone-300">/</span>
-            <span className="text-[#0f3d2e] font-black whitespace-nowrap">{destination.name}</span>
-          </nav>
-
-          {/* Quick Jump Anchors */}
-          <div className="hidden md:flex items-center gap-1.5 text-xs font-bold text-stone-600">
-            <a href="#overview" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition whitespace-nowrap">Overview</a>
-            <a href="#gallery" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition flex items-center gap-1 whitespace-nowrap">
-              <Camera size={13} className="text-emerald-600 shrink-0" />
-              <span>Photo Gallery ({allGalleryPhotos.length})</span>
-            </a>
-            <a href="#stays" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition whitespace-nowrap">Stays ({stays.length})</a>
-            <a href="#activities" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition whitespace-nowrap">Adventures</a>
-            <a href="#radar" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition whitespace-nowrap">Radar</a>
-            <a href="#map" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition whitespace-nowrap">GIS Map</a>
-            <a href="#reviews" className="px-3 py-1.5 rounded-full hover:bg-stone-100 hover:text-stone-900 transition flex items-center gap-1 whitespace-nowrap">
-              <Star size={13} className="text-amber-500 fill-amber-500 shrink-0" />
-              <span>Verified Reviews</span>
-            </a>
-          </div>
-
-          {/* Quick Action Button */}
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleToggleTrip}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs whitespace-nowrap ${
-                isInTrip
-                  ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                  : 'bg-stone-100 hover:bg-emerald-50 text-stone-800 hover:text-[#0f3d2e] border border-stone-200'
-              }`}
-            >
-              {isInTrip ? <Check size={13} className="shrink-0" /> : <Mountain size={13} className="shrink-0" />}
-              <span>{isInTrip ? 'In Trip Day' : '+ Add to Trip'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                useMapStore.getState().setPlannerForm({
-                  destination: destination.name,
-                  destinationId: destination._id || destination.slug,
-                  origin: 'Dehradun, Uttarakhand'
-                });
-                navigate(`/trip-planner?destination=${encodeURIComponent(destination.name)}`);
-              }}
-              className="px-4 py-1.5 rounded-xl text-xs font-black bg-[#0f3d2e] hover:bg-[#165540] text-white flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
-            >
-              <Sparkles size={13} className="text-emerald-300 shrink-0" />
-              <span>Plan Trip</span>
-            </button>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ── 3. Panoramic Hero Section (Rich Aesthetics & Crisp Peak Visibility) ── */}
+      {/* ── 2. Panoramic Hero Section ── */}
       <section className="relative bg-[#0d1f18] text-white overflow-hidden py-12 lg:py-16 border-b border-stone-800">
         
         {/* Background Ambient Imagery with High Clarity */}
@@ -427,6 +405,16 @@ export default function DestinationDetails() {
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <nav className="flex items-center gap-2 text-xs font-semibold text-stone-300 mb-5">
+            <Link to="/" className="hover:text-white transition">Home</Link>
+            <span className="text-stone-500">/</span>
+            <Link to="/explore" className="hover:text-white transition">Explore</Link>
+            <span className="text-stone-500">/</span>
+            <span className="text-stone-400">{destination.district}</span>
+            <span className="text-stone-500">/</span>
+            <span className="text-emerald-300 font-bold">{destination.name}</span>
+          </nav>
+
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             
             <div className="space-y-4 max-w-3xl">
@@ -474,15 +462,8 @@ export default function DestinationDetails() {
                   {reviewCount ? (
                     <span className="text-stone-400">({reviewCount.toLocaleString()} reviews)</span>
                   ) : reviews.length > 0 ? (
-                    <span className="text-stone-400">({reviews.length} community reviews)</span>
-                  ) : (
-                    <span className="text-emerald-300 text-[11px] font-semibold">Verified Destination</span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1 text-emerald-400 font-bold">
-                  <ShieldCheck size={14} />
-                  <span>100% Verified Uttarakhand Destination</span>
+                    <span className="text-stone-400">({reviews.length} reviews)</span>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -510,75 +491,60 @@ export default function DestinationDetails() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  useMapStore.getState().setPlannerForm({
-                    destination: destination.name,
-                    destinationId: destination._id || destination.slug,
-                    origin: 'Dehradun, Uttarakhand'
-                  });
-                  navigate(`/trip-planner?destination=${encodeURIComponent(destination.name)}`);
-                }}
-                className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-[#00FF88] text-stone-950 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
-              >
-                <Sparkles size={16} className="text-stone-950 shrink-0" />
-                <span>Craft AI Itinerary</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleToggleTrip}
+                  className={`px-5 py-3.5 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap border ${
+                    isInTrip
+                      ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50'
+                      : 'bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md'
+                  }`}
+                >
+                  {isInTrip ? <Check size={16} className="shrink-0" /> : <Mountain size={16} className="shrink-0" />}
+                  <span>{isInTrip ? 'Added to Trip' : '+ Add to Trip'}</span>
+                </button>
+
+                <Link
+                  to={`/rentals?city=${encodeURIComponent(destination.district || destination.city || destination.name)}`}
+                  className="px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md text-xs font-extrabold flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                >
+                  <Car size={15} className="shrink-0" />
+                  <span>Rent Bike / Cab</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    useMapStore.getState().setPlannerForm({
+                      destination: destination.name,
+                      destinationId: destination._id || destination.slug,
+                      origin: 'Dehradun, Uttarakhand'
+                    });
+                    navigate(`/trip-planner?destination=${encodeURIComponent(destination.name)}`);
+                  }}
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-[#00FF88] text-stone-950 font-black text-sm tracking-wide flex items-center justify-center gap-2 shadow-xl hover:brightness-110 active:scale-95 transition cursor-pointer whitespace-nowrap"
+                >
+                  <span>Plan This Trip</span>
+                </button>
+              </div>
             </div>
 
           </div>
         </div>
       </section>
 
-      {/* ── 4. Key Highlights & Travel Marketplace Ribbon ── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 z-20 w-full">
-        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-stone-200/90 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-          
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#0f3d2e] flex items-center justify-center shrink-0 border border-emerald-200/80 shadow-2xs">
-              <Compass size={24} />
-            </div>
-            <div>
-              <h3 className="text-base font-black text-stone-900 leading-tight">
-                {destination.name} Travel Marketplace
-              </h3>
-              <p className="text-xs text-stone-500 font-medium">
-                Verified KMVN stays, vehicle rentals &amp; certified guides for {destination.name}
-              </p>
-            </div>
-          </div>
+      {/* ── 2b. Zero-Scroll Smart Trip Brief (0 AI Tokens) ── */}
+      <SmartSuggestionStrip
+        destination={destination}
+        exploreData={exploreData}
+        relatedStays={stays}
+        bestTime={bestTime}
+        ratingVal={ratingVal}
+        reviewCount={reviewCount}
+      />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to={`/stays?location=${encodeURIComponent(destination.name)}`}
-              className="px-4 py-2.5 rounded-xl bg-stone-50 hover:bg-emerald-50 hover:text-[#0f3d2e] hover:border-emerald-300 border border-stone-200 text-xs font-bold text-stone-700 transition flex items-center gap-2 shadow-2xs"
-            >
-              <Hotel size={14} className="text-[#0f3d2e]" />
-              <span>Stays in {destination.name}</span>
-            </Link>
-
-            <Link
-              to={`/rentals?city=${encodeURIComponent(destination.district || destination.city || destination.name)}`}
-              className="px-4 py-2.5 rounded-xl bg-stone-50 hover:bg-emerald-50 hover:text-[#0f3d2e] hover:border-emerald-300 border border-stone-200 text-xs font-bold text-stone-700 transition flex items-center gap-2 shadow-2xs"
-            >
-              <Car size={14} className="text-[#0f3d2e]" />
-              <span>Rentals in {destination.district}</span>
-            </Link>
-
-            <Link
-              to={`/activities?region=${encodeURIComponent(destination.district || destination.region || destination.name)}`}
-              className="px-4 py-2.5 rounded-xl bg-stone-50 hover:bg-emerald-50 hover:text-[#0f3d2e] hover:border-emerald-300 border border-stone-200 text-xs font-bold text-stone-700 transition flex items-center gap-2 shadow-2xs"
-            >
-              <ActivityIcon size={14} className="text-[#0f3d2e]" />
-              <span>Adventures &amp; Trails</span>
-            </Link>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ── 5. Photographic Showcase & Dynamic Interactive Gallery ── */}
+      {/* ── 3. Photos & Gallery ── */}
       <DestinationGallerySection
         destination={destination}
         allGalleryPhotos={allGalleryPhotos}
@@ -604,20 +570,9 @@ export default function DestinationDetails() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           
-          {/* ── Left Column: Overview, Stays, Adventures, Radar, Map ── */}
+          {/* ── Left Column: Overview, Stays, Adventures, Map, Nearby Spots ── */}
           <div className="lg:col-span-2 space-y-8">
             
-            {/* Google Places Live Radar (Filtered & Curated - Moved to Top Position) */}
-            <div id="radar">
-              <GooglePlacesRadarWidget 
-                locationName={destination.name}
-                coordinates={{
-                  lat: destination.coordinates?.lat || destination.location?.coordinates?.[1] || 29.35,
-                  lng: destination.coordinates?.lng || destination.location?.coordinates?.[0] || 79.5667
-                }}
-              />
-            </div>
-
             {/* Overview & Key Highlights Card */}
             <div id="overview" className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs space-y-6">
               <div>
@@ -627,7 +582,7 @@ export default function DestinationDetails() {
                 <div className="text-stone-600 text-sm sm:text-base leading-relaxed space-y-4">
                   <p className={`whitespace-pre-line ${!showFullAbout && isLongAbout ? 'line-clamp-6' : ''}`}>
                     {aboutText ||
-                      `${destination.name} is one of the most sacred and picturesque destinations in Uttarakhand Himalayas. Surrounded by high-altitude glacial lakes, mystical valleys, and dramatic towering peaks, it offers a deeply spiritual and adventurous experience for travelers worldwide.`}
+                      `${destination.name} is a scenic destination in ${destination.district}, Uttarakhand.`}
                   </p>
                   {isLongAbout && (
                     <button
@@ -673,25 +628,18 @@ export default function DestinationDetails() {
             )}
 
 
-            {/* Geographical Map Section */}
+            {/* Inline Location & Interactive Map Section */}
             {destination.location?.coordinates && (
               <div id="map" className="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/90 shadow-xs">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="text-lg font-black text-stone-900 tracking-tight">
-                      Geographical Location &amp; Spatial Terrain
+                      Location &amp; Map
                     </h3>
                     <p className="text-xs text-stone-500">
                       Coordinates: {destination.location.coordinates[1]}° N, {destination.location.coordinates[0]}° E
                     </p>
                   </div>
-                  <Link
-                    to="/map"
-                    className="text-xs font-black text-[#0f3d2e] hover:underline flex items-center gap-1"
-                  >
-                    <span>Full Spatial GIS Map</span>
-                    <ChevronRight size={14} />
-                  </Link>
                 </div>
                 <div className="rounded-2xl overflow-hidden border border-stone-200 h-64 sm:h-80 shadow-2xs">
                   <DestinationMap
@@ -701,6 +649,34 @@ export default function DestinationDetails() {
                 </div>
               </div>
             )}
+
+            {/* Nearby Spots & Landmarks */}
+            <div id="radar">
+              <GooglePlacesRadarWidget 
+                locationName={destination.name}
+                coordinates={{
+                  lat: destination.coordinates?.lat || destination.location?.coordinates?.[1] || 29.35,
+                  lng: destination.coordinates?.lng || destination.location?.coordinates?.[0] || 79.5667
+                }}
+              />
+            </div>
+
+            {/* Google Maps & Explorer Reviews Widget */}
+            <GoogleReviewsWidget
+              placeName={destination.name}
+              district={destination.district}
+              ratingVal={ratingVal}
+              reviewCount={reviewCount}
+              reviews={reviews}
+              mapsUrl={exploreData?.smartBrief?.googleReviews?.mapsSearchUrl}
+            />
+
+            {/* Pahadi Culture & Stories Showcase */}
+            <InstagramCultureFeed
+              title={`Pahadi Culture & Stories around ${destination.name}`}
+              items={stays.filter((s) => s.isPartnerListing)}
+              destinationName={destination.name}
+            />
 
           </div>
 

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Search, RefreshCw, AlertCircle, Check } from 'lucide-react';
+import { Search, RefreshCw, AlertCircle, Check, Plus, Trash2 } from 'lucide-react';
 import AdminLayout from '../components/admin/AdminLayout';
-import { getAllBookings, updateBookingStatus } from '../api/adminApi';
+import AddBookingModal from '../components/admin/AddBookingModal';
+import { deleteItem, getAllBookings, updateBookingStatus } from '../api/adminApi';
 import { bookingAmount, bookingGuest, bookingTitle, formatDate, formatMoney } from '../utils/adminFormat';
 import StatusBadge from '../components/admin/StatusBadge';
 
@@ -16,6 +17,7 @@ export default function AdminBookings() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [savingId, setSavingId] = useState(null);
   const [toast, setToast] = useState('');
+  const [showAddModal, setShowAddModal] = useState(false);
 
   const showToast = (message) => {
     setToast(message);
@@ -65,6 +67,26 @@ export default function AdminBookings() {
     }
   };
 
+  const handleDelete = async (booking) => {
+    const label = booking.bookingReference || booking._id.slice(-8);
+    if (!window.confirm(`Remove booking "${label}"?`)) return;
+    setSavingId(booking._id);
+    try {
+      await deleteItem('bookings', booking._id);
+      setBookings((prev) => prev.filter((b) => b._id !== booking._id));
+      showToast('Booking removed');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not remove booking.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleBookingCreated = (newBooking) => {
+    setBookings((prev) => [newBooking, ...prev]);
+    showToast('Booking created');
+  };
+
   const selectClass =
     'px-2.5 py-1.5 rounded-lg border border-border-light bg-white text-xs font-semibold text-text-dark focus:outline-none focus:ring-2 focus:ring-forest-green/20 disabled:opacity-50';
 
@@ -77,19 +99,35 @@ export default function AdminBookings() {
         </div>
       )}
 
+      <AddBookingModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onCreated={handleBookingCreated}
+      />
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <h2 className="text-2xl font-black text-text-dark">Bookings</h2>
           <p className="text-sm text-muted-text">{loading ? 'Loading…' : `${filtered.length} of ${bookings.length} bookings`}</p>
         </div>
-        <button
-          type="button"
-          onClick={load}
-          className="self-start sm:self-auto p-2.5 rounded-xl bg-white border border-border-light hover:bg-beige"
-          aria-label="Refresh"
-        >
-          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-forest-green text-white text-sm font-bold hover:opacity-90 transition-opacity"
+          >
+            <Plus size={16} />
+            <span>Add Booking</span>
+          </button>
+          <button
+            type="button"
+            onClick={load}
+            className="p-2.5 rounded-xl bg-white border border-border-light hover:bg-beige"
+            aria-label="Refresh"
+          >
+            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -138,6 +176,7 @@ export default function AdminBookings() {
                     <th className="px-4 py-3 font-bold">Amount</th>
                     <th className="px-4 py-3 font-bold">Status</th>
                     <th className="px-4 py-3 font-bold">Payment</th>
+                    <th className="px-4 py-3 font-bold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -184,6 +223,17 @@ export default function AdminBookings() {
                           ))}
                         </select>
                       </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          disabled={savingId === b._id}
+                          onClick={() => handleDelete(b)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        >
+                          <Trash2 size={14} />
+                          Remove
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -203,7 +253,18 @@ export default function AdminBookings() {
                   <p className="text-xs text-muted-text">
                     {formatDate(b.startDate)} – {formatDate(b.endDate)} · {formatMoney(bookingAmount(b))}
                   </p>
-                  <p className="font-mono text-[11px] text-muted-text">{b.bookingReference || b._id.slice(-8)}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-mono text-[11px] text-muted-text">{b.bookingReference || b._id.slice(-8)}</p>
+                    <button
+                      type="button"
+                      disabled={savingId === b._id}
+                      onClick={() => handleDelete(b)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <Trash2 size={13} />
+                      Remove
+                    </button>
+                  </div>
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <select
                       value={String(b.status || '').toLowerCase()}

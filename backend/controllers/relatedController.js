@@ -4,6 +4,7 @@ import Spiritual from '../models/Spiritual.js';
 import Culture from '../models/Culture.js';
 import Stay from '../models/Stay.js';
 import Guide from '../models/Guide.js';
+import PartnerListing from '../models/PartnerListing.js';
 
 /**
  * Helper to query items using MongoDB 2dsphere $near (within 60km = 60,000 meters)
@@ -121,6 +122,42 @@ export const getRelatedBySlug = (Model, modelName) => async (req, res) => {
     const placesToVisit = [...spirituals, ...cultures];
     const nearbyPlacesListed = Array.isArray(doc.nearbyPlaces) ? doc.nearbyPlaces : [];
 
+    // Prepend ACTIVE/VERIFIED Partner stays, huts & camps ahead of generic seeded stays
+    let prioritizedStays = stays.map((s) => (s.toObject ? s.toObject() : s));
+    try {
+      const partnerStayFilter = {
+        listingType: { $in: ['Stay', 'stay', 'Homestay', 'homestay', 'Hotel', 'hotel', 'PahadiHut', 'Camp', 'Experience'] },
+        status: { $in: ['ACTIVE', 'VERIFIED'] },
+        isActive: { $ne: false },
+        ...(doc.district ? { district: new RegExp(doc.district, 'i') } : {})
+      };
+      const partnerDocs = await PartnerListing.find(partnerStayFilter).limit(4).lean();
+      if (partnerDocs.length > 0) {
+        const mappedPartners = partnerDocs.map((pl) => ({
+          _id: pl._id,
+          id: pl._id,
+          name: pl.title,
+          slug: pl.slug,
+          category: pl.category || 'Pahadi Stay',
+          city: pl.city || pl.district,
+          district: pl.district,
+          address: pl.address,
+          description: pl.description,
+          price: {
+            amount: pl.pricing?.amount || 1500,
+            unit: pl.pricing?.unit || 'night',
+            provenance: pl.pricing?.provenance || 'PARTNER_CLAIMED'
+          },
+          pricePerNight: pl.pricing?.amount || 1500,
+          isFixedPrice: pl.pricingDetails?.isFixedPrice !== false,
+          isPartnerListing: true,
+          images: pl.images || [],
+          image: pl.images?.[0]?.url || (typeof pl.images?.[0] === 'string' ? pl.images[0] : null) || null
+        }));
+        prioritizedStays = [...mappedPartners, ...prioritizedStays];
+      }
+    } catch (_) {}
+
     res.status(200).json({
       success: true,
       data: {
@@ -128,7 +165,7 @@ export const getRelatedBySlug = (Model, modelName) => async (req, res) => {
         placesToVisit,
         nearbyDestinations,
         nearbyPlacesListed,
-        stays,
+        stays: prioritizedStays,
         guides
       }
     });

@@ -1,5 +1,7 @@
 import api from './api';
-import { getEntityPlaceholderSvg } from '../utils/imageHelpers';
+import { getOnlineFallbackPhoto } from '../utils/onlineAssets';
+
+const staysCache = new Map();
 
 export const normalizeStay = (s) => {
   if (!s) return s;
@@ -15,8 +17,10 @@ export const normalizeStay = (s) => {
                  s.image?.url ||
                  (typeof s.image === 'string' ? s.image : null);
 
-  const fallbackPlaceholder = getEntityPlaceholderSvg({ name: s.name, category: s.category || 'Stay' });
-  const finalImg = rawImg || (isKmvn ? '/assets/kmvn-stay.svg' : fallbackPlaceholder);
+  const isFakeAsset = typeof rawImg === 'string' && (rawImg.includes('kmvn-stay.svg') || rawImg.includes('fallback.svg') || rawImg.includes('placeholder') || rawImg.startsWith('data:image/svg'));
+  const finalImg = (!rawImg || isFakeAsset)
+    ? getOnlineFallbackPhoto({ name: s.name, category: s.category || 'Stay' })
+    : rawImg;
   
   const priceVal = (s.price && typeof s.price === 'object' && s.price.amount != null) 
     ? s.price.amount 
@@ -52,9 +56,14 @@ export const normalizeStay = (s) => {
 };
 
 export const getStays = async (params = {}) => {
+  const key = JSON.stringify(params || {});
+  if (staysCache.has(key)) {
+    return staysCache.get(key);
+  }
   const response = await api.get('/stays', { params });
   if (response.data && response.data.success && Array.isArray(response.data.data)) {
     response.data.data = response.data.data.map(normalizeStay);
+    staysCache.set(key, response.data);
     return response.data;
   }
   return {
@@ -63,6 +72,12 @@ export const getStays = async (params = {}) => {
     count: 0,
     message: response.data?.message || 'Failed to fetch verified stays'
   };
+};
+
+export const getCachedStayBySlug = (slugOrId) => {
+  const all = staysCache.get('{}');
+  if (!all?.data) return null;
+  return all.data.find((i) => i.slug === slugOrId || i._id === slugOrId || i.id === slugOrId) || null;
 };
 
 export const getStayById = async (id) => {

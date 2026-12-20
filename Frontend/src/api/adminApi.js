@@ -49,6 +49,11 @@ export const getAllBookings = async () => {
   return response.data;
 };
 
+export const createAdminBooking = async (bookingData) => {
+  const response = await api.post('/admin/bookings', bookingData);
+  return response.data;
+};
+
 export const updateBookingStatus = async (id, statusData) => {
   const response = await api.patch(`/admin/bookings/${id}/status`, statusData);
   return response.data;

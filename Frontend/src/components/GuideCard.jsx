@@ -6,8 +6,8 @@ import FavoriteButton from './FavoriteButton';
 const GuideCard = ({ guide }) => {
   const navigate = useNavigate();
 
-  const initials = guide.name
-    ? guide.name.split(' ').map(n => n[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
+  const initials = guide?.name
+    ? String(guide.name).split(' ').map(n => n?.[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()
     : 'G';
 
   const specialties = Array.isArray(guide.specialties) && guide.specialties.length > 0

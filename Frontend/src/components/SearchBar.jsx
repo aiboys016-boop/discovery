@@ -330,23 +330,18 @@ const SearchBar = ({ value, onChange, destinations = [], onClear, onSelectPlace 
             <div className="max-h-96 overflow-y-auto">
               {/* Optional Header for Trending Hubs */}
               {verifiedList[0]?.isTrending && (!value || value.trim().length === 0) && (
-                <div className="px-4 py-2 bg-emerald-50 border-b border-emerald-100 text-[#0F2B1F] text-xs font-black uppercase tracking-wider flex items-center justify-between">
-                  <span>🔥 Trending Himalayan Destinations</span>
-                  <span className="text-[10px] text-emerald-800 font-mono font-bold">106 Verified</span>
+                <div className="px-4 py-2 bg-emerald-50 border-b border-emerald-100 text-[#0F2B1F] text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+                  <span>Popular Destinations</span>
                 </div>
               )}
 
-              {/* ── SECTION 1: Verified (from our DB) ✅ ── */}
+              {/* ── SECTION 1: Destinations ── */}
               {verifiedList.length > 0 && (
                 <div>
                   {value && value.trim().length > 0 && (
-                    <div className="px-4 py-2 bg-[#E8F5E9]/60 border-b border-emerald-100 flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-[#0F2B1F] flex items-center gap-1.5">
-                        <CheckCircle2 size={13} className="text-emerald-700" />
-                        Verified (From our DB) ✅
-                      </span>
-                      <span className="text-[10px] font-bold text-emerald-800 bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-                        {verifiedList.length} verified
+                    <div className="px-4 py-2 bg-stone-50 border-b border-stone-100 flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#0F2B1F]">
+                        Destinations ({verifiedList.length})
                       </span>
                     </div>
                   )}
@@ -377,14 +372,9 @@ const SearchBar = ({ value, onChange, destinations = [], onClear, onSelectPlace 
                               />
                             </div>
                             <div className="flex flex-col min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-[#0F172A] font-bold text-sm truncate group-hover:text-[#0F2B1F]">
-                                  {dest.name}
-                                </span>
-                                <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-[#0F2B1F] border border-emerald-200 shrink-0">
-                                  ✅ Verified
-                                </span>
-                              </div>
+                              <span className="text-[#0F172A] font-bold text-sm truncate group-hover:text-[#0F2B1F]">
+                                {dest.name}
+                              </span>
                               {loc && <span className="text-[#64748B] text-xs truncate mt-0.5">{loc}</span>}
                             </div>
                             <span className="text-stone-400 group-hover:text-[#0F2B1F] font-bold text-sm shrink-0">
@@ -398,16 +388,13 @@ const SearchBar = ({ value, onChange, destinations = [], onClear, onSelectPlace 
                 </div>
               )}
 
-              {/* ── SECTION 2: AI Discoveries (from OSM/Maps) 🌐 ── */}
+              {/* ── SECTION 2: More Places Nearby ── */}
               {aiDiscoveriesList.length > 0 && (
                 <div className="border-t-2 border-stone-200">
                   <div className="px-4 py-2 bg-stone-100/90 border-b border-stone-200 flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[#0F172A] flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
                       <Globe size={13} className="text-stone-600" />
-                      AI Discoveries (from OSM/Maps) 🌐
-                    </span>
-                    <span className="text-[10px] font-bold text-stone-500 bg-white px-2 py-0.5 rounded-full border border-stone-200">
-                      Unverified but found via Maps
+                      More Places Nearby
                     </span>
                   </div>
 

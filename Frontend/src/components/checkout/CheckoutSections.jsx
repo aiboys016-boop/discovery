@@ -15,16 +15,16 @@ export function CheckoutPaymentSelector({
     <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-6 sm:p-7 border border-stone-200/90 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-black text-stone-900 tracking-tight">Select Payment &amp; Escrow Guarantee Mode</h3>
-          <p className="text-xs text-stone-500 mt-0.5">All modes are backed by Uttarakhand Tourism Escrow Protection</p>
+          <h3 className="text-base font-black text-stone-900 tracking-tight">Payment Method</h3>
+          <p className="text-xs text-stone-500 mt-0.5">Choose how you would like to pay for your booking</p>
         </div>
         <span className="text-xs font-bold text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200/70 flex items-center gap-1.5">
-          <Lock size={12} className="text-emerald-700" /> 256-Bit Encrypted
+          <Lock size={12} className="text-emerald-700" /> Secure
         </span>
       </div>
 
       <div className="space-y-3">
-        {/* 1. Cash On Arrival (Handshake) */}
+        {/* 1. Cash On Arrival */}
         <label className={`block p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all ${
           paymentMethod === 'cash'
             ? 'border-emerald-700 bg-emerald-50/60 shadow-md ring-2 ring-emerald-600/20'
@@ -41,30 +41,27 @@ export function CheckoutPaymentSelector({
               />
               <div>
                 <div className="text-xs sm:text-sm font-black text-stone-900 flex items-center gap-2 flex-wrap">
-                  <span>💵 Pay on Arrival (Cash Handshake with 4-Digit OTP)</span>
-                  <span className="text-[10px] font-black text-emerald-950 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300/70">
-                    ★ Zero Advance
+                  <span>Pay on Arrival (Cash / 4-Digit OTP)</span>
+                  <span className="text-[10px] font-bold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
+                    No Advance
                   </span>
                 </div>
                 <div className="text-xs text-stone-600 mt-0.5">
-                  Inspect stay or test drive keys first • Hand cash only when fully satisfied &amp; exchange secret 4-digit OTP
+                  Pay directly at check-in or pickup after verifying your 4-digit booking OTP.
                 </div>
               </div>
             </div>
-            <span className="text-xs font-black text-emerald-950 bg-emerald-100/90 px-3 py-1 rounded-full border border-emerald-300/70 shrink-0 hidden sm:inline-block">
-              100% Risk-Free
-            </span>
           </div>
 
           {paymentMethod === 'cash' && (
             <div className="mt-3.5 pt-3 border-t border-emerald-200/70 text-xs text-emerald-950 flex items-center gap-2 font-semibold">
               <ShieldCheck size={16} className="text-emerald-700 shrink-0" />
-              <span>Zero upfront payment required today. Your 4-digit booking voucher is issued instantly!</span>
+              <span>No advance required today. Your booking voucher is issued immediately.</span>
             </div>
           )}
         </label>
 
-        {/* 2. UPI Instant Escrow */}
+        {/* 2. UPI Instant Payment */}
         <label className={`block p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all ${
           paymentMethod === 'upi'
             ? 'border-emerald-700 bg-emerald-50/60 shadow-md ring-2 ring-emerald-600/20'
@@ -81,12 +78,12 @@ export function CheckoutPaymentSelector({
               />
               <div>
                 <div className="text-xs sm:text-sm font-black text-stone-900 flex items-center gap-2 flex-wrap">
-                  <span>⚡ UPI Instant Escrow (GPay / PhonePe / Paytm / QR)</span>
-                  <span className="text-[10px] font-bold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded-full border border-blue-200">
-                    Fastest
+                  <span>UPI Instant Payment (GPay / PhonePe / Paytm / QR)</span>
+                  <span className="text-[10px] font-bold text-emerald-900 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
+                    Instant
                   </span>
                 </div>
-                <div className="text-xs text-stone-500">RBI-Compliant Digital Escrow vault hold • Instant release upon OTP</div>
+                <div className="text-xs text-stone-500">Pay via any UPI app or scan QR code</div>
               </div>
             </div>
             <Smartphone size={20} className="text-emerald-800 shrink-0" />
@@ -96,10 +93,10 @@ export function CheckoutPaymentSelector({
             <div className="mt-3.5 pt-3 border-t border-emerald-200/70 space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
                 {[
-                  { id: 'gpay', label: 'Google Pay', icon: '🟢' },
-                  { id: 'phonepe', label: 'PhonePe', icon: '🟣' },
-                  { id: 'paytm', label: 'Paytm UPI', icon: '🔵' },
-                  { id: 'qr', label: 'Instant QR Code', icon: '📱' }
+                  { id: 'gpay', label: 'Google Pay' },
+                  { id: 'phonepe', label: 'PhonePe' },
+                  { id: 'paytm', label: 'Paytm UPI' },
+                  { id: 'qr', label: 'QR Code' }
                 ].map((app) => (
                   <button
                     key={app.id}
@@ -107,11 +104,10 @@ export function CheckoutPaymentSelector({
                     onClick={() => setUpiApp(app.id)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
                       upiApp === app.id
-                        ? 'bg-emerald-950 text-white border-emerald-950 shadow-xs'
+                        ? 'bg-[#0f3d2e] text-white border-[#0f3d2e] shadow-xs'
                         : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
                     }`}
                   >
-                    <span>{app.icon}</span>
                     <span>{app.label}</span>
                   </button>
                 ))}

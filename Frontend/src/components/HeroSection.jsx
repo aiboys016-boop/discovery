@@ -341,7 +341,7 @@ export default function HeroSection() {
                   if (media.fallbackSrc && e.currentTarget.src !== media.fallbackSrc) {
                     e.currentTarget.src = media.fallbackSrc;
                   } else {
-                    e.currentTarget.src = '/assets/yatra_sarthi/nainital.jpg';
+                    e.currentTarget.src = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=85';
                   }
                 }}
                 className="w-full h-full object-cover object-center ken-burns-hero"
@@ -452,72 +452,6 @@ export default function HeroSection() {
         </div>
 
       </div>
-
-      {/* ── 2. Curated Experiences Section (Matches Reference Screenshot) ── */}
-      <div className="w-[calc(100%-1.25rem)] sm:w-[calc(100%-2rem)] md:w-[calc(100%-3rem)] max-w-7xl mx-auto mt-10 sm:mt-14">
-        
-        {/* Header & Category Filter Pills */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8 px-1">
-          <div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-stone-900 tracking-tight">
-              {t('curated_title')}
-            </h2>
-            <p className="text-xs sm:text-sm text-stone-500 font-medium mt-1">
-              {t('curated_subtitle')}
-            </p>
-          </div>
-
-          {/* Category Filter Pills (Matches Screenshot) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
-            {CURATED_CATEGORIES.map((cat) => {
-              const isActive = activeCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={`px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer shrink-0 ${
-                    isActive
-                      ? 'bg-[#0f3d2e] text-white shadow-xs'
-                      : 'bg-stone-100 hover:bg-stone-200/80 text-stone-600 border border-stone-200/80'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Dynamic Layout matching exact screenshot proportions */}
-        {activeCategory === 'All' ? (
-          <div className="space-y-4 sm:space-y-6">
-            {/* Top Row: 2 Featured Experiences (Munsiyari Eco-Retreat & Jageshwar Dham) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-              <CuratedExperienceCard item={CURATED_EXPERIENCES[0]} isLarge={true} />
-              <CuratedExperienceCard item={CURATED_EXPERIENCES[1]} isLarge={true} />
-            </div>
-
-            {/* Bottom Row: 3 Experiences (Valley of Flowers, Deoria Tal, View All Destinations) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              <CuratedExperienceCard item={CURATED_EXPERIENCES[2]} />
-              <CuratedExperienceCard item={CURATED_EXPERIENCES[3]} />
-              <ViewAllCard />
-            </div>
-          </div>
-        ) : (
-          /* Filtered Category Grid */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {filteredExperiences.map((item) => (
-              <CuratedExperienceCard key={item.id} item={item} />
-            ))}
-            <ViewAllCard />
-          </div>
-        )}
-      </div>
-
-      {/* ── 4. Seamless Journeys 5-Step Interconnected Roadmap ── */}
-      <SeamlessJourneysSection t={t} />
 
     </section>
   );

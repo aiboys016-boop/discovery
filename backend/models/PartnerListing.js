@@ -138,6 +138,7 @@ const partnerListingSchema = new mongoose.Schema({
     pricePerDay: { type: Number, default: null },
     pricePerWeek: { type: Number, default: null },
     securityDeposit: { type: Number, default: 0 },
+    isFixedPrice: { type: Boolean, default: true },
     extraCharges: { type: String, trim: true, default: null },
     cancellationPolicy: { type: String, trim: true, default: 'Flexible' }
   },

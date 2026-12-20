@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Camera, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getHimalayanFallbackImage, handleEntityImageError } from '../../utils/imageHelpers';
 
@@ -16,21 +16,11 @@ export function DestinationGallerySection({
     <section id="gallery" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 w-full">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-[#0f3d2e] border border-emerald-300">
-              <Camera size={11} className="text-emerald-700" />
-              <span>Ultra-HD Himalayan Visuals</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              {allGalleryPhotos.length} Curated Photos
-            </span>
-          </div>
           <h2 className="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight">
-            Photographic Showcase of {destination.name}
+            Photos of {destination.name}
           </h2>
-          <p className="text-xs sm:text-sm text-stone-500 font-medium">
-            100% authentic mountain photography, reflections &amp; alpine vistas from Uttarakhand Tourism Archives.
+          <p className="text-xs sm:text-sm text-stone-500 font-medium mt-0.5">
+            {allGalleryPhotos.length} photos available
           </p>
         </div>
 
@@ -40,14 +30,14 @@ export function DestinationGallerySection({
           className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-stone-200 bg-white hover:bg-emerald-50 hover:text-[#0f3d2e] hover:border-emerald-300 text-stone-700 text-xs font-black transition cursor-pointer shadow-xs"
         >
           <Maximize2 size={13} />
-          <span>View All ({allGalleryPhotos.length}) HD Photos</span>
+          <span>View All ({allGalleryPhotos.length}) Photos</span>
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
         <div
           onClick={() => setActivePhotoIdx(heroPhotoIndex)}
-          className="md:col-span-2 h-[320px] sm:h-[420px] lg:h-[460px] rounded-3xl overflow-hidden bg-stone-950 shadow-md group cursor-pointer relative"
+          className="md:col-span-2 h-[260px] sm:h-[330px] lg:h-[380px] rounded-3xl overflow-hidden bg-stone-950 shadow-md group cursor-pointer relative"
         >
           <img
             key={allGalleryPhotos[heroPhotoIndex]?.url || heroPhotoIndex}
@@ -64,17 +54,6 @@ export function DestinationGallerySection({
             <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full border border-white/20">
               Photo {heroPhotoIndex + 1} of {allGalleryPhotos.length}
             </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsAutoPlaying(prev => !prev);
-              }}
-              className="bg-black/60 backdrop-blur-md text-white hover:text-emerald-300 text-[10px] font-bold px-2 py-1 rounded-full border border-white/20 transition cursor-pointer"
-              title={isAutoPlaying ? 'Pause Auto-Rotation' : 'Resume Auto-Rotation'}
-            >
-              {isAutoPlaying ? '⏸ Auto-Playing' : '▶ Resume Auto'}
-            </button>
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white z-10">
@@ -116,10 +95,11 @@ export function DestinationGallerySection({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3.5 sm:gap-4 h-[320px] sm:h-[420px] lg:h-[460px]">
+        <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-3.5 h-[220px] sm:h-[330px] lg:h-[380px]">
           {allGalleryPhotos.slice(1, 5).map((photo, idx) => {
             const actualIdx = idx + 1;
             const isSelected = heroPhotoIndex === actualIdx;
+            const extraCount = Math.max(0, allGalleryPhotos.length - 5);
 
             return (
               <div
@@ -128,9 +108,9 @@ export function DestinationGallerySection({
                   setHeroPhotoIndex(actualIdx);
                   setIsAutoPlaying(false);
                 }}
-                className={`h-[152px] sm:h-[202px] lg:h-[222px] rounded-2xl overflow-hidden bg-stone-900 shadow-sm group cursor-pointer relative transition-all duration-300 ${
+                className={`h-full min-h-0 rounded-2xl overflow-hidden bg-stone-900 shadow-sm group cursor-pointer relative transition-all duration-300 ${
                   isSelected
-                    ? 'ring-3 ring-[#00FF88] shadow-lg scale-[1.02]'
+                    ? 'ring-2 ring-[#00FF88] shadow-lg'
                     : 'hover:border-emerald-400 border border-stone-200/50'
                 }`}
               >
@@ -155,17 +135,18 @@ export function DestinationGallerySection({
                   {photo.photographer}
                 </span>
 
-                {idx === 3 && allGalleryPhotos.length > 5 && (
-                  <div
+                {idx === 3 && extraCount > 0 && (
+                  <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       setShowAllPhotosModal(true);
                     }}
-                    className="absolute inset-0 bg-stone-950/75 backdrop-blur-xs flex flex-col items-center justify-center text-white p-2 text-center transition-all group-hover:bg-stone-950/85"
+                    className="absolute inset-0 bg-stone-950/70 backdrop-blur-[1px] flex flex-col items-center justify-center text-white p-2 text-center transition-all hover:bg-stone-950/85 cursor-pointer z-10"
                   >
-                    <span className="text-xl font-black">+{allGalleryPhotos.length - 4}</span>
+                    <span className="text-xl font-black">+{extraCount}</span>
                     <span className="text-[11px] font-bold text-emerald-300">More HD Photos</span>
-                  </div>
+                  </button>
                 )}
               </div>
             );
@@ -177,9 +158,19 @@ export function DestinationGallerySection({
 }
 
 export function DestinationLightboxModal({ allGalleryPhotos, activePhotoIdx, setActivePhotoIdx }) {
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setActivePhotoIdx(null);
+      else if (e.key === 'ArrowLeft') setActivePhotoIdx((prev) => (prev > 0 ? prev - 1 : allGalleryPhotos.length - 1));
+      else if (e.key === 'ArrowRight') setActivePhotoIdx((prev) => (prev < allGalleryPhotos.length - 1 ? prev + 1 : 0));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [allGalleryPhotos.length, setActivePhotoIdx]);
+
   return (
     <div
-      className="fixed inset-0 bg-stone-950/95 z-50 flex flex-col items-center justify-center p-4 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 bg-stone-950/95 z-[60] flex flex-col items-center justify-center p-4 backdrop-blur-md animate-in fade-in duration-200"
       onClick={() => setActivePhotoIdx(null)}
     >
       <button
@@ -267,7 +258,7 @@ export function AllPhotosModal({ destination, allGalleryPhotos, setActivePhotoId
                 src={photo.url}
                 alt={photo.alt}
                 onError={e => handleEntityImageError(e, destination)}
-                className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-stone-950/20 group-hover:bg-stone-950/50 transition-colors" />
               <div className="absolute bottom-1.5 left-1.5 right-1.5 text-white opacity-0 group-hover:opacity-100 transition-opacity">

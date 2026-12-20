@@ -27,7 +27,7 @@ const Culture = () => {
         <CategoryHero 
           title="Uttarakhand Culture"
           subtitle="Discover the traditions, heritage, art and living culture of the Himalayas."
-          bgImage="https://images.unsplash.com/photo-1596404987012-4217117df854?q=80&w=2000&auto=format&fit=crop"
+          bgImage="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=85"
         />
         
         <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">

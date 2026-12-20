@@ -56,25 +56,32 @@ export default function TripPlanner() {
   const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
+    if (allDestinations.length > 0 && allStays.length > 0 && allActivities.length > 0) {
+      setLoadingData(false);
+      return;
+    }
     const load = async () => {
       setLoadingData(true);
       try {
         const [destRes, spirRes, stayRes, actRes] = await Promise.allSettled([
-          getDestinations(), getSpiritualPlaces(), getStays(), getActivities(),
+          allDestinations.length === 0 ? getDestinations() : Promise.resolve(null),
+          allSpiritual.length === 0 ? getSpiritualPlaces() : Promise.resolve(null),
+          allStays.length === 0 ? getStays() : Promise.resolve(null),
+          allActivities.length === 0 ? getActivities() : Promise.resolve(null),
         ]);
-        if (destRes.status === 'fulfilled') {
+        if (destRes.status === 'fulfilled' && destRes.value) {
           const arr = destRes.value?.data || destRes.value || [];
           if (Array.isArray(arr)) setDestinations(arr.map(d => normaliseEntity(d, 'destination')));
         }
-        if (spirRes.status === 'fulfilled') {
+        if (spirRes.status === 'fulfilled' && spirRes.value) {
           const arr = spirRes.value?.data || spirRes.value || [];
           if (Array.isArray(arr)) setSpiritual(arr.map(s => normaliseEntity(s, 'spiritual')));
         }
-        if (stayRes.status === 'fulfilled') {
+        if (stayRes.status === 'fulfilled' && stayRes.value) {
           const arr = stayRes.value?.data || stayRes.value || [];
           if (Array.isArray(arr)) setStays(arr.map(st => normaliseEntity(st, 'stay')));
         }
-        if (actRes.status === 'fulfilled') {
+        if (actRes.status === 'fulfilled' && actRes.value) {
           const arr = actRes.value?.data || actRes.value || [];
           if (Array.isArray(arr)) setActivities(arr.map(a => normaliseEntity(a, 'activity')));
         }
@@ -85,7 +92,7 @@ export default function TripPlanner() {
       }
     };
     load();
-  }, [setDestinations, setSpiritual, setStays, setActivities]);
+  }, [allDestinations.length, allSpiritual.length, allStays.length, allActivities.length, setDestinations, setSpiritual, setStays, setActivities]);
 
   const searchableDestinations = useMemo(
     () => [...allDestinations, ...allSpiritual],
@@ -119,11 +126,17 @@ export default function TripPlanner() {
       (d.title && d.title.toLowerCase().includes(destinationParam.toLowerCase())) ||
       (d.slug && d.slug.toLowerCase().includes(destinationParam.toLowerCase()))
     );
-    setTripBrief(prev => ({
-      ...prev,
-      destination: matched ? (matched.name || matched.title) : destinationParam,
-      _destinationObj: matched || null,
-    }));
+    const nextDestName = matched ? (matched.name || matched.title) : destinationParam;
+    setTripBrief(prev => {
+      if (prev.destination === nextDestName && prev._destinationObj === (matched || null)) {
+        return prev;
+      }
+      return {
+        ...prev,
+        destination: nextDestName,
+        _destinationObj: matched || null,
+      };
+    });
   }, [destinationParam, searchableDestinations]);
 
   // ── Chat state ────────────────────────────────────────────────────────────
@@ -327,7 +340,6 @@ export default function TripPlanner() {
         }
       }
 
-      mergeEntities(fullContent);
       const finalSuggestions = suggestions.length > 0 ? suggestions : inferSuggestions(tripBrief);
       const effectiveContent = fullContent.trim() || buildFallbackResponse(clean, tripBrief).content;
       setMessages(prev => prev.map(m =>
@@ -343,7 +355,6 @@ export default function TripPlanner() {
         setMessages(prev => prev.map(m =>
           m.id === streamId ? { ...m, content: resolvedContent, isStreaming: false, agent: agentName || 'Trip Concierge', suggestions: resolvedSuggestions } : m
         ));
-        mergeEntities(resolvedContent);
       }
     } finally {
       setIsChatLoading(false);
@@ -519,9 +530,9 @@ export default function TripPlanner() {
                 <Bot size={17} className="text-emerald-300" />
               </div>
               <div>
-                <h1 className="text-sm font-black text-stone-900 leading-tight">AI Trip Concierge</h1>
+                <h1 className="text-sm font-black text-stone-900 leading-tight">Trip Planner</h1>
                 <p className="text-[10px] text-stone-500 font-medium hidden sm:block">
-                  Powered by Devbhoomi Intelligence · Uttarakhand
+                  Uttarakhand Itinerary &amp; Budget Planner
                 </p>
               </div>
             </div>

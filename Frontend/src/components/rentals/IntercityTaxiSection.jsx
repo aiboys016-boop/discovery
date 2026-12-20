@@ -8,7 +8,9 @@ import {
   Car,
   Navigation,
   Clock,
-  CheckCircle2
+  CheckCircle2,
+  MessageCircle,
+  Phone
 } from 'lucide-react';
 
 const ORIGIN_HUBS = ['Delhi', 'Haldwani', 'Kathgodam', 'Dehradun', 'Rishikesh', 'Haridwar'];
@@ -34,7 +36,7 @@ const CORRIDOR_PACKAGES = [
     seats: '8–9 seats (Shared / Full)',
     farePerSeat: 1450,
     fullCabFare: 8800,
-    image: '/assets/rentals/mukteshwar-mahindra-bolero-camper/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Pithoragarh'
   },
   {
@@ -48,7 +50,7 @@ const CORRIDOR_PACKAGES = [
     seats: '6–7 seats (Private)',
     farePerSeat: null,
     fullCabFare: 11500,
-    image: '/assets/rentals/nainital-toyota-innova-crysta/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Nainital'
   },
   {
@@ -62,7 +64,7 @@ const CORRIDOR_PACKAGES = [
     seats: '4 seats (Private)',
     farePerSeat: null,
     fullCabFare: 5200,
-    image: '/assets/rentals/haldwani-maruti-suzuki-dzire/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Haldwani'
   },
   {
@@ -76,7 +78,7 @@ const CORRIDOR_PACKAGES = [
     seats: '4–7 seats',
     farePerSeat: 250,
     fullCabFare: 1200,
-    image: '/assets/rentals/ranikhet-maruti-alto-800/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Ranikhet'
   },
   {
@@ -90,7 +92,7 @@ const CORRIDOR_PACKAGES = [
     seats: '7–9 seats',
     farePerSeat: 1100,
     fullCabFare: 6800,
-    image: '/assets/rentals/ranikhet-mahindra-scorpio/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Ranikhet'
   },
   {
@@ -104,7 +106,7 @@ const CORRIDOR_PACKAGES = [
     seats: '4–5 seats',
     farePerSeat: null,
     fullCabFare: 1500,
-    image: '/assets/rentals/mussoorie-tata-nexon/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Mussoorie'
   },
   {
@@ -118,7 +120,7 @@ const CORRIDOR_PACKAGES = [
     seats: '6–7 seats',
     farePerSeat: 1200,
     fullCabFare: 6200,
-    image: '/assets/rentals/rudraprayag-hyundai-creta/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Rudraprayag'
   },
   {
@@ -132,7 +134,7 @@ const CORRIDOR_PACKAGES = [
     seats: '12 seats (Group)',
     farePerSeat: 950,
     fullCabFare: 9500,
-    image: '/assets/rentals/bhimtal-tempo-traveller-12-seater/cover.jpg',
+    image: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80',
     matchCity: 'Bhimtal'
   }
 ];
@@ -360,20 +362,40 @@ export default function IntercityTaxiSection({ rentals = [], onSelectRental }) {
                     )}
                   </div>
 
-                  {requestedId === pkg.id ? (
-                    <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
-                      <CheckCircle2 size={14} />
-                      <span>Quote Ready</span>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleBookRoute(pkg)}
-                      className="px-4 py-2 rounded-xl bg-[#0f3d2e] hover:bg-[#0a2b20] text-white text-xs font-bold transition cursor-pointer shrink-0"
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={`https://wa.me/918126552228?text=${encodeURIComponent(
+                        `Hi, I want to book ${pkg.from} to ${pkg.to} (${pkg.vehicleName}) on ${travelDate} for ${passengers} passenger(s).`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="WhatsApp Cab Dispatch"
+                      className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition"
                     >
-                      Book Route
-                    </button>
-                  )}
+                      <MessageCircle size={15} />
+                    </a>
+                    <a
+                      href="tel:+918126552228"
+                      title="Call Cab Dispatch"
+                      className="p-2 rounded-xl bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition"
+                    >
+                      <Phone size={15} />
+                    </a>
+                    {requestedId === pkg.id ? (
+                      <span className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                        <CheckCircle2 size={14} />
+                        <span>Quote Ready</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleBookRoute(pkg)}
+                        className="px-4 py-2 rounded-xl bg-[#0f3d2e] hover:bg-[#0a2b20] text-white text-xs font-bold transition cursor-pointer shrink-0"
+                      >
+                        Book Route
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

@@ -11,7 +11,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import AddToTripModal from './components/planner/AddToTripModal';
 import GlobalToast from './components/common/GlobalToast';
-import SOSActiveBanner from './components/sos/SOSActiveBanner';
 import FloatingChatButton from './components/chat/FloatingChatButton';
 import ScrollToTop from './components/common/ScrollToTop';
 
@@ -30,8 +29,6 @@ const GuideProfilePage = lazy(() => import('./pages/GuideProfilePage'));
 const DetailPage = lazy(() => import('./pages/DetailPage'));
 const CopilotPage = lazy(() => import('./pages/CopilotPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
-const ProductAuditPage = lazy(() => import('./pages/ProductAuditPage'));
-const InnovationShowcasePage = lazy(() => import('./pages/InnovationShowcasePage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const VerificationProofPage = lazy(() => import('./pages/VerificationProofPage'));
@@ -69,7 +66,6 @@ function App() {
             <CartProvider>
               <Router basename={routerBasename}>
                 <ScrollToTop />
-                <SOSActiveBanner />
                 <ErrorBoundary fallback={null}>
                   <AddToTripModal />
                 </ErrorBoundary>
@@ -78,7 +74,7 @@ function App() {
 
                 <Suspense fallback={<RouteLoader />}>
                 <Routes>
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={<Rentals />} />
               <Route path="/explore" element={<Home />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/rentals" element={<Rentals />} />
@@ -103,15 +99,11 @@ function App() {
               <Route path="/review" element={<VerifiedReviewPage />} />
               <Route path="/reviews" element={<VerifiedReviewPage defaultView="feed" />} />
               <Route path="/copilot" element={<CopilotPage />} />
-              <Route path="/innovations" element={<InnovationShowcasePage />} />
-              <Route path="/features" element={<InnovationShowcasePage />} />
-              <Route path="/audit" element={<ProductAuditPage />} />
-              <Route path="/system-health" element={<ProductAuditPage />} />
               <Route path="/my-trip/:tripId" element={<MyTripPage />} />
               <Route path="/my-trip" element={<MyTripPage />} />
               <Route path="/verify/listing/:id" element={<VerificationProofPage />} />
               <Route path="/verify/vehicle/:vehicleNumber" element={<VerificationProofPage />} />
-              <Route path="/destinations" element={<Navigate to="/" replace />} />
+              <Route path="/destinations" element={<Navigate to="/explore" replace />} />
               <Route path="/destinations/:slug" element={<DestinationDetails />} />
               <Route path="/:category/:slug" element={<DetailPage />} />
               <Route path="/profile" element={

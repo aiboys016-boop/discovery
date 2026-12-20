@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
 import {
   VERIFIED_TRIP_MOCK,
   INITIAL_PUBLIC_REVIEWS,
@@ -40,6 +41,10 @@ export default function VerifiedReviewPage({ defaultView = 'write' }) {
   // Active view: 'write' (3-step flow) or 'feed' (public on-chain feed)
   const isFeedRoute = location.pathname === '/reviews' || defaultView === 'feed';
   const [activeTab, setActiveTab] = useState(isFeedRoute ? 'feed' : 'write');
+
+  useEffect(() => {
+    setActiveTab(location.pathname === '/reviews' || defaultView === 'feed' ? 'feed' : 'write');
+  }, [location.pathname, defaultView]);
 
   // Step 1: Verification State
   const [isTrekVerified, setIsTrekVerified] = useState(true); // Toggleable for hackathon demo
@@ -747,6 +752,7 @@ export default function VerifiedReviewPage({ defaultView = 'write' }) {
         )}
 
       </main>
+      <Footer />
     </div>
   );
 }

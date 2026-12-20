@@ -28,8 +28,8 @@ function setCache(key, data) {
 const VERIFIED_POIS = {
   'gauri kund': 'https://upload.wikimedia.org/wikipedia/commons/0/08/Gauri_Kund%2C_Adi_Kailash.jpg',
   'gaurikund': 'https://upload.wikimedia.org/wikipedia/commons/0/08/Gauri_Kund%2C_Adi_Kailash.jpg',
-  'parvati kund': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1920px-Parvati_Kund_at_Adi-Kailash.jpg',
-  'parvati sarovar': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1920px-Parvati_Kund_at_Adi-Kailash.jpg',
+  'parvati kund': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1280px-Parvati_Kund_at_Adi-Kailash.jpg',
+  'parvati sarovar': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Parvati_Kund_at_Adi-Kailash.jpg/1280px-Parvati_Kund_at_Adi-Kailash.jpg',
   'adi kailash': 'https://upload.wikimedia.org/wikipedia/commons/9/9e/ADI_KAILASH.jpg',
   'om parvat': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Om_Parvat.jpg/1280px-Om_Parvat.jpg',
   'raj bhavan': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Governor_House%2C_Nainital%2C_Uttarakhand%2C_India.jpg/1920px-Governor_House%2C_Nainital%2C_Uttarakhand%2C_India.jpg',

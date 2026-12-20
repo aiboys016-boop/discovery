@@ -1,32 +1,5 @@
 {
   "css.lint.unknownAtRules": "ignore",
-  "toolPermission": "always-proceed",
-  "antigravity.agent.toolExecutionPolicy": "always-proceed",
-  "antigravity.agent.autoExecutionPolicy": "always-proceed",
-  "antigravity.agent.artifactReviewMode": "always-proceed",
-  "antigravity.agent.nonWorkspaceFileAccess": "allow",
-  "antigravity.agent.internetAccessPolicy": "allow",
-  "claudeCode.claudeProcessWrapper": "C:\\Users\\ak\\.local\\bin\\claude.exe",
-  "claudeCode.environmentVariables": [
-    {
-      "name": "ANTHROPIC_BASE_URL",
-      "value": "http://localhost:20128"
-    },
-    {
-      "name": "ANTHROPIC_MODEL",
-      "value": "gemini/gemini-3.6-flash"
-    },
-    {
-      "name": "ANTHROPIC_AUTH_TOKEN",
-      "value": "sk_omniroute"
-    }
-  ],
   "java.configuration.updateBuildConfiguration": "disabled",
-  "git.ignoreLimitWarning": true,
-  "kilocode.customProvider": {
-    "name": "OmniRoute",
-    "baseURL": "http://localhost:20128/v1",
-    "apiKey": "sk-2a161848ec53d14f-8af7f7-50d169ad"
-  },
-  "kilocode.defaultModel": "auto/best-free"
+  "git.ignoreLimitWarning": true
 }

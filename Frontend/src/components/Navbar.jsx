@@ -90,17 +90,17 @@ export default function Navbar() {
     : '/my-trip';
 
   const navLinks = [
+    { label: t('nav_rentals') || 'Rentals', path: '/', icon: Car, isRentals: true },
     { label: t('nav_explore') || 'Explore', path: '/explore', icon: Compass, isExplore: true },
-    { label: t('nav_planner') || 'Trip Planner', path: '/trip-planner', icon: Route },
     { label: t('nav_stays') || 'Stays', path: '/stays', icon: Bed },
-    { label: t('nav_rentals') || 'Rentals', path: '/rentals', icon: Car },
+    { label: t('nav_planner') || 'Trip Planner', path: '/trip-planner', icon: Route },
   ];
 
   const handleNavClick = (link, e) => {
     if (link.isExplore) {
       if (e) e.preventDefault();
       setMobileMenuOpen(false);
-      if (location.pathname === '/' || location.pathname === '/explore') {
+      if (location.pathname === '/explore') {
         const el = document.getElementById('explore');
         if (el) {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -182,8 +182,8 @@ export default function Navbar() {
               }`}>
                 {navLinks.map((link) => {
                   const Icon = link.icon;
-                  const isCurrent = link.path === '/' 
-                    ? location.pathname === '/' 
+                  const isCurrent = link.isRentals
+                    ? (location.pathname === '/' || location.pathname.startsWith('/rentals'))
                     : link.isExplore
                       ? location.pathname === '/explore' || location.hash === '#explore'
                       : location.pathname.startsWith(link.path);
@@ -317,7 +317,7 @@ export default function Navbar() {
                             }`}
                           >
                             <Compass size={14} className="shrink-0" />
-                            <span className="whitespace-nowrap">My Trips &amp; SOS</span>
+                            <span className="whitespace-nowrap">My Trips</span>
                           </Link>
                           <Link
                             to="/profile"
@@ -580,41 +580,22 @@ export default function Navbar() {
                 </Link>
               </div>
 
-              {/* Critical Safety Section */}
-              <Link
-                to="/rescue-ops"
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-3 bg-rose-50/80 border border-rose-200/90 rounded-2xl flex items-center justify-between gap-3 shadow-xs hover:border-rose-400 transition group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-                    <PhoneCall size={15} />
-                  </div>
-                  <div>
-                    <div className="font-extrabold text-xs text-rose-900">Rescue Ops &amp; SOS</div>
-                    <div className="text-[10px] text-rose-700 font-medium">SDRF Emergency Grid</div>
-                  </div>
-                </div>
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
-              </Link>
-
               {/* User Profile / Auth Card in Drawer */}
-              <div className="bg-white rounded-2xl p-3 border border-stone-200/80 shadow-xs flex items-center justify-between">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0">
-                    {isAuthenticated ? (currentUser?.name?.[0]?.toUpperCase() || 'U') : <User size={16} />}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-stone-900 truncate">
-                      {isAuthenticated ? (currentUser?.name || currentUser?.email || 'Authenticated Explorer') : 'Guest Explorer'}
+              {isAuthenticated ? (
+                <div className="bg-white rounded-2xl p-3 border border-stone-200/80 shadow-xs flex items-center justify-between">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs shrink-0">
+                      {currentUser?.name?.[0]?.toUpperCase() || 'U'}
                     </div>
-                    <div className="text-[10px] text-stone-500 font-medium truncate">
-                      {isAuthenticated ? 'DevBhoomi Member' : 'Sign in to sync saved trips'}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-stone-900 truncate">
+                        {currentUser?.name || currentUser?.email || 'Member'}
+                      </div>
+                      <div className="text-[10px] text-stone-500 font-medium truncate">
+                        Signed in
+                      </div>
                     </div>
                   </div>
-                </div>
-
-                {isAuthenticated ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -625,16 +606,17 @@ export default function Navbar() {
                   >
                     <LogOut size={14} />
                   </button>
-                ) : (
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition shrink-0"
-                  >
-                    Sign In
-                  </Link>
-                )}
-              </div>
+                </div>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-3 rounded-2xl bg-[#0f3d2e] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs"
+                >
+                  <User size={15} />
+                  <span>Sign In</span>
+                </Link>
+              )}
 
             </div>
 

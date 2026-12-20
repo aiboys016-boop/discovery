@@ -13,16 +13,16 @@ export const AUTHENTIC_LOCAL_PHOTOS = {
   "kedarnath-temple": "/assets/destinations/kedarnath/temple.jpg",
   "badrinath": "/assets/badrinath.jpg",
   "badrinath-temple": "/assets/badrinath.jpg",
-  "gangotri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg",
-  "gangotri-temple": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg",
-  "yamunotri": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg",
-  "yamunotri-temple": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg",
+  "gangotri": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg",
+  "gangotri-temple": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg",
+  "yamunotri": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg",
+  "yamunotri-temple": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg",
   "tungnath": "/assets/destinations/tungnath_summit.jpg",
   "tungnath-temple": "/assets/destinations/tungnath_summit.jpg",
   "rudranath": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Rudranath_temple.jpg",
   "rudranath-temple": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Rudranath_temple.jpg",
-  "madhyamaheshwar": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG",
-  "madhyamaheshwar-temple": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG",
+  "madhyamaheshwar": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG",
+  "madhyamaheshwar-temple": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG",
   "kalpeshwar": "https://upload.wikimedia.org/wikipedia/commons/0/01/Kalpehswar.jpg",
   "kalpeshwar-temple": "https://upload.wikimedia.org/wikipedia/commons/0/01/Kalpehswar.jpg",
   "jageshwar": "/assets/jageshwar.jpg",
@@ -34,8 +34,8 @@ export const AUTHENTIC_LOCAL_PHOTOS = {
   "baijnath-temple": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Temples_of_Baijnath%2C_Uttarakhand%2C_India.jpg",
   "dhari-devi": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Dhari_Devi_Temple_Srinagar_Uttarakhand.jpg/1280px-Dhari_Devi_Temple_Srinagar_Uttarakhand.jpg",
   "dhari-devi-temple": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Dhari_Devi_Temple_Srinagar_Uttarakhand.jpg/1280px-Dhari_Devi_Temple_Srinagar_Uttarakhand.jpg",
-  "triyuginarayan": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Triyuginarayan_Temple.jpg/960px-Triyuginarayan_Temple.jpg",
-  "triyuginarayan-temple": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Triyuginarayan_Temple.jpg/960px-Triyuginarayan_Temple.jpg",
+  "triyuginarayan": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Triyuginarayan_Temple.jpg/960px-Triyuginarayan_Temple.jpg",
+  "triyuginarayan-temple": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Triyuginarayan_Temple.jpg/960px-Triyuginarayan_Temple.jpg",
   "kasar-devi": "/assets/destinations/almora/gallery-1.jpg",
   "kasar-devi-temple": "/assets/destinations/almora/gallery-1.jpg",
   "patal-bhuvaneshwar": "https://upload.wikimedia.org/wikipedia/commons/a/a4/PATAL_BHUBNESWAR.jpg",
@@ -59,7 +59,7 @@ export const AUTHENTIC_LOCAL_PHOTOS = {
   // Rivers & Ghats
   "rishikesh": "/assets/rishikesh.jpg",
   "haridwar": "/assets/haridwar.jpg",
-  "devprayag": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/AjitHota_BirthPlaceOfGanges.jpg/1920px-AjitHota_BirthPlaceOfGanges.jpg",
+  "devprayag": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/AjitHota_BirthPlaceOfGanges.jpg/1920px-AjitHota_BirthPlaceOfGanges.jpg",
 
   // Lakes & Hill Stations
   "nainital": "/assets/nainital.jpg",
@@ -79,7 +79,7 @@ export const AUTHENTIC_LOCAL_PHOTOS = {
   "champawat": "/assets/destinations/champawat/cover.jpg",
   "lohaghat": "/assets/destinations/lohaghat/cover.jpg",
   "chakrata": "/assets/destinations/chakrata/cover.jpg",
-  "dehradun": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Dehradun_view_from_maggi_point.jpg/960px-Dehradun_view_from_maggi_point.jpg",
+  "dehradun": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Dehradun_view_from_maggi_point.jpg/960px-Dehradun_view_from_maggi_point.jpg",
 
   // Wildlife & Sanctuaries
   "jim-corbett-national-park": "/assets/corbett.jpg",
@@ -91,8 +91,8 @@ export const AUTHENTIC_LOCAL_PHOTOS = {
   "binsar-wildlife-sanctuary": "/assets/destinations/binsar/cover.jpg",
   "nanda-devi": "/assets/nanda_devi_clouds.jpg",
   "nanda-devi-national-park": "/assets/nanda_devi_clouds.jpg",
-  "askot": "https://images.pexels.com/photos/34098/south-africa-hluhluwe-imfolozi-park-wilderness.jpg?auto=compress&cs=tinysrgb&w=1200",
-  "askot-musk-deer-sanctuary": "https://images.pexels.com/photos/145939/pexels-photo-145939.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  "askot": "https://images.pexels.com/photos/673020/pexels-photo-673020.jpeg?auto=compress&cs=tinysrgb&w=1200",
+  "askot-musk-deer-sanctuary": "https://images.pexels.com/photos/673020/pexels-photo-673020.jpeg?auto=compress&cs=tinysrgb&w=1200",
   "govind-pashu-vihar": "https://images.pexels.com/photos/673020/pexels-photo-673020.jpeg?auto=compress&cs=tinysrgb&w=1200"
 };
 

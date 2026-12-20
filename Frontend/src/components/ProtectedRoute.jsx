@@ -103,7 +103,7 @@ function InlineAuthGate({ isCopilot }) {
     <div 
       className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden font-sans"
       style={{
-        backgroundImage: `linear-gradient(135deg, rgba(10, 25, 20, 0.88) 0%, rgba(18, 42, 31, 0.94) 100%), url('/assets/kedarnath.jpg')`,
+        backgroundImage: `linear-gradient(135deg, rgba(10, 25, 20, 0.88) 0%, rgba(18, 42, 31, 0.94) 100%), url('https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=80')`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
@@ -322,7 +322,7 @@ const ProtectedRoute = ({ children, adminOnly = false, partnerOnly = false, requ
       <div 
         className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden"
         style={{
-          backgroundImage: `linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(26, 67, 49, 0.92) 100%), url('/assets/badrinath.jpg')`,
+          backgroundImage: `linear-gradient(135deg, rgba(15, 23, 42, 0.88) 0%, rgba(26, 67, 49, 0.92) 100%), url('https://images.pexels.com/photos/673020/pexels-photo-673020.jpeg?auto=compress&cs=tinysrgb&w=1200')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}

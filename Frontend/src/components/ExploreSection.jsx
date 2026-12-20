@@ -9,10 +9,12 @@ import { useDestinations } from '../hooks/useDestinations';
 import { useMapStore } from '../store/mapStore';
 import { useFreshImage } from '../utils/images';
 import { placesApi } from '../api/placesApi';
+import { getStays } from '../api/stayApi';
 import { useLanguage } from '../context/LanguageContext';
-import api from '../api/api';
+import InstagramCultureFeed from './culture/InstagramCultureFeed';
 
-const ITEMS_PER_PAGE = 12;
+const ITEMS_PER_PAGE = 6;
+const QUICK_PICK_PLACES = ['Pithoragarh', 'Adi Kailash', 'Munsiyari', 'Chopta', 'Nainital', 'Rishikesh', 'Kedarnath', 'Auli'];
 
 // ── Live Radar Place Card (Geoapify Dynamic Discovery with Fresh Pexels/HD Photography) ──
 const LiveRadarPlaceCard = ({ place }) => {
@@ -136,7 +138,7 @@ const StatsStrip = ({ destinationCount }) => {
     { value: `${destinationCount || 106}`, label: 'Curated Places', sub: 'Across 13 Districts', icon: Mountain },
     { value: '13 / 13', label: 'Himalayan Districts', sub: '100% State Coverage', icon: MapPin },
     { value: '5', label: 'Arterial Corridors', sub: 'Char Dham & Kumaon', icon: Navigation },
-    { value: '100%', label: 'Escrow & GPS Verified', sub: 'Web3 Proof-of-Trek', icon: ShieldCheck },
+    { value: '100%', label: 'Verified Listings', sub: 'Stays, Rentals & Guides', icon: ShieldCheck },
   ];
 
   return (
@@ -198,6 +200,21 @@ const ExploreSection = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
+
+  // ── Partner-First Pahadi Huts, Fixed-Price Camps & Local Stays Spotlight ──
+  const [partnerSpotlights, setPartnerSpotlights] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    getStays()
+      .then((res) => {
+        if (!active || !res?.success || !Array.isArray(res.data)) return;
+        const prioritized = res.data.filter((s) => s.isPartnerListing);
+        setPartnerSpotlights((prioritized.length > 0 ? prioritized : res.data).slice(0, 3));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // ── Dynamic Live Geoapify Radar for Hidden Locations ──────────────────────
   const [livePlaces, setLivePlaces] = useState([]);
@@ -296,6 +313,78 @@ const ExploreSection = () => {
       </div>
 
 
+      {/* Priority Local Pahadi Huts, Fixed-Price Camps & Partner Stays */}
+      {partnerSpotlights.length > 0 && (
+        <div className="mb-8 p-4 sm:p-5 rounded-3xl bg-white border border-emerald-200/90 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0f3d2e] text-emerald-200 text-[10px] font-black uppercase tracking-wider">
+                Priority Host Showcase
+              </span>
+              <h3 className="text-sm sm:text-base font-black text-stone-900">
+                Verified Pahadi Huts, Fixed-Price Camps &amp; Stays
+              </h3>
+            </div>
+            <Link to="/partner/onboarding" className="text-xs font-black text-[#0f3d2e] hover:underline">
+              List Your Hut / Camp →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {partnerSpotlights.map((stay) => (
+              <Link
+                key={stay._id || stay.slug}
+                to={`/stays/${stay.slug || stay._id}`}
+                state={{ preloadedItem: stay }}
+                className="flex items-center gap-3 p-2.5 rounded-2xl bg-stone-50/80 hover:bg-emerald-50/60 border border-stone-200/80 hover:border-emerald-300 transition group"
+              >
+                <img
+                  src={stay.image}
+                  alt={stay.name}
+                  className="w-16 h-16 rounded-xl object-cover shrink-0 bg-stone-200"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-[#0f3d2e]">
+                      {stay.isPartnerListing ? 'Pahadi Partner' : 'Verified Stay'}
+                    </span>
+                    {(stay.isFixedPrice || stay.isPartnerListing) && (
+                      <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-stone-900 text-white">
+                        Fixed Price
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs sm:text-sm font-black text-stone-900 truncate group-hover:text-[#0f3d2e]">
+                    {stay.name}
+                  </p>
+                  <p className="text-[11px] text-stone-500 truncate">
+                    {stay.city || stay.district} · {stay.pricePerNight ? `₹${Number(stay.pricePerNight).toLocaleString('en-IN')}/night` : stay.priceDisplay}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quick Pick Trek & Hub Chips (Zero-Scroll Jump) */}
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-5">
+        <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider mr-1">Quick Picks:</span>
+        {QUICK_PICK_PLACES.map((place) => (
+          <button
+            key={place}
+            type="button"
+            onClick={() => setSearchQuery(place)}
+            className={`px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+              searchQuery.toLowerCase() === place.toLowerCase()
+                ? 'bg-[#0f3d2e] text-white border-[#0f3d2e]'
+                : 'bg-white text-stone-700 border-stone-200 hover:border-emerald-600'
+            }`}
+          >
+            {place}
+          </button>
+        ))}
+      </div>
+
       {/* Category filter pills + inline Map View toggle */}
       <div className="flex flex-wrap items-center justify-center gap-3 mb-7">
         <FilterPills activeFilter={activeFilter} onFilterChange={setActiveFilter} />
@@ -318,11 +407,6 @@ const ExploreSection = () => {
           setSearchQuery(place.name);
         }}
       />
-
-      {/* Stats strip — only shown when destinations loaded */}
-      {!loading && !error && destinations.length > 0 && (
-        <StatsStrip destinationCount={destinations.length} />
-      )}
 
       {/* Card grid */}
       <div id="explore-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 scroll-mt-24">
@@ -464,8 +548,10 @@ const ExploreSection = () => {
         />
       )}
 
-      {/* Plan My Trip CTA — shown when destinations are loaded and not in error */}
-      {!loading && !error && (destinations.length > 0 || livePlaces.length > 0) && <PlanTripCTA />}
+      {/* Community & Pahadi Culture Feed */}
+      <div className="mt-12">
+        <InstagramCultureFeed items={partnerSpotlights} />
+      </div>
 
     </section>
   );

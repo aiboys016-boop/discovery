@@ -23,7 +23,30 @@ export const getStays = async (req, res) => {
   }
 };
 
-export const getStayBySlug = stayController.getBySlug;
+export const getStayBySlug = async (req, res) => {
+  try {
+    const identifier = req.params.slug;
+    const cacheKey = `stays:slug:v2:${identifier}`;
+    const cached = await cacheGet(cacheKey);
+    if (cached) {
+      return res.status(200).json({ ...cached, fromCache: true });
+    }
+
+    const staysList = await getPublicStays({});
+    const matched = staysList.find(
+      (s) => s.slug === identifier || String(s._id) === identifier || String(s.id) === identifier
+    );
+    if (matched) {
+      const payload = { success: true, data: matched };
+      await cacheSet(cacheKey, payload, 600);
+      return res.status(200).json(payload);
+    }
+
+    return stayController.getBySlug(req, res);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 export const createStay = async (req, res) => {
   await cacheDelPattern('stays:*');
   return stayController.create(req, res);

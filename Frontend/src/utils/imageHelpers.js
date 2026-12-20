@@ -9,62 +9,26 @@
  *    Entity Image #1 -> Same Entity Image #2 -> Same Entity Image #3 -> Entity-Specific Placeholder.
  */
 
-// ── Helper to prefix public assets with Vite BASE_URL for GitHub Pages ───
+import {
+  ONLINE_PHOTOS,
+  ONLINE_STAY_POOL,
+  ONLINE_VEHICLE_POOL,
+  getOnlineFallbackPhoto,
+  resolveOnlineAssetUrl
+} from './onlineAssets';
+
+// ── Online Asset URL Normalizer (zero heavy local photo dependencies) ─────
 export const getAssetUrl = (path) => {
   if (!path || typeof path !== 'string') return '';
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
-    return path;
-  }
-  const base = import.meta.env.BASE_URL || '/';
-  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
-  const cleanBase = base.endsWith('/') ? base : `${base}/`;
-  return `${cleanBase}${cleanPath}`;
+  return resolveOnlineAssetUrl(path);
 };
 
 /**
- * Generate a clean, brand-compliant entity-specific placeholder SVG data URI.
- * Explicitly displays the entity's real name and category.
+ * Clean fallback URI resolver — returns real category-matched online photography
+ * rather than synthetic green placeholder graphics.
  */
 export function getEntityPlaceholderSvg(item = {}) {
-  const name = typeof item === 'string' 
-    ? item 
-    : (item?.name || item?.title || item?.slug || 'Uttarakhand Entity');
-  const category = (typeof item === 'object' && (item?.category || item?.type || item?.itemType)) || 'Destination';
-  
-  const safeName = String(name || 'Uttarakhand Entity')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-  const safeCategory = String(category || 'Destination').toUpperCase();
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
-  <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#09261e" />
-      <stop offset="100%" stop-color="#0c0a09" />
-    </linearGradient>
-    <linearGradient id="glowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#00FF88" stop-opacity="0.15" />
-      <stop offset="100%" stop-color="#00FF88" stop-opacity="0" />
-    </linearGradient>
-  </defs>
-  <rect width="100%" height="100%" fill="url(#bgGrad)"/>
-  <rect width="100%" height="100%" fill="url(#glowGrad)"/>
-  <path d="M0 600 L220 280 L380 460 L580 180 L800 520 L800 600 Z" fill="#00FF88" opacity="0.06"/>
-  <path d="M80 600 L280 360 L440 540 L640 320 L800 560 L800 600 Z" fill="#00FF88" opacity="0.08"/>
-  <g text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-    <circle cx="400" cy="220" r="48" fill="#064e3b" stroke="#00FF88" stroke-width="2" opacity="0.6"/>
-    <path d="M375 235 L400 195 L425 235 Z" fill="#00FF88" opacity="0.8"/>
-    <circle cx="418" cy="210" r="4" fill="#00FF88"/>
-    <text x="400" y="320" font-size="28" font-weight="700" fill="#ffffff" letter-spacing="1">${safeName}</text>
-    <text x="400" y="358" font-size="14" font-weight="600" fill="#00FF88" letter-spacing="3">${safeCategory}</text>
-    <text x="400" y="395" font-size="15" fill="#a8a29e" letter-spacing="1">Photo Unavailable</text>
-    <text x="400" y="425" font-size="12" fill="#78716c">Authentic Verified Image Pending</text>
-  </g>
-</svg>`;
-
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  return getOnlineFallbackPhoto(item);
 }
 
 // ── 1. Verified Distinct Destination Image Directory ───────────────────────────
@@ -78,16 +42,16 @@ export const DESTINATION_NAMED_IMAGES = {
   'badrinath': getAssetUrl('/assets/badrinath.jpg'),
   'badrinath-dham': getAssetUrl('/assets/badrinath.jpg'),
   'badrinath-temple': getAssetUrl('/assets/badrinath.jpg'),
-  'gangotri': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg'),
-  'gangotri-dham': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg'),
-  'gangotri-temple': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg'),
-  'yamunotri': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
-  'yamunotri-dham': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
-  'yamunotri-temple': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
+  'gangotri': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg'),
+  'gangotri-dham': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg'),
+  'gangotri-temple': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Gangotri_%28ganga_river%29.jpg/1920px-Gangotri_%28ganga_river%29.jpg'),
+  'yamunotri': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
+  'yamunotri-dham': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
+  'yamunotri-temple': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Yamunotri_shrine.jpg/1920px-Yamunotri_shrine.jpg'),
   'tungnath': getAssetUrl('/assets/destinations/tungnath_summit.jpg'),
   'tungnath-temple': getAssetUrl('/assets/destinations/tungnath_summit.jpg'),
   'rudranath': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/5/5f/Rudranath_temple.jpg'),
-  'madhyamaheshwar': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG'),
+  'madhyamaheshwar': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Madhyamaheshwar_Temple%2C_Uttarakhand.JPG/1920px-Madhyamaheshwar_Temple%2C_Uttarakhand.JPG'),
   'kalpeshwar': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/0/01/Kalpehswar.jpg'),
   'hemkund sahib': getAssetUrl('/assets/hemkund.jpg'),
   'hemkund-sahib': getAssetUrl('/assets/hemkund.jpg'),
@@ -102,7 +66,7 @@ export const DESTINATION_NAMED_IMAGES = {
   // River Ghats & Gateways
   'rishikesh': getAssetUrl('/assets/rishikesh.jpg'),
   'haridwar': getAssetUrl('/assets/haridwar.jpg'),
-  'devprayag': getAssetUrl('https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/AjitHota_BirthPlaceOfGanges.jpg/1920px-AjitHota_BirthPlaceOfGanges.jpg'),
+  'devprayag': getAssetUrl('https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/AjitHota_BirthPlaceOfGanges.jpg/1920px-AjitHota_BirthPlaceOfGanges.jpg'),
 
   // High-Altitude Meadows & Treks
   'valley of flowers': getAssetUrl('/assets/valley_of_flowers.jpg'),
@@ -223,10 +187,11 @@ export const REAL_DESTINATION_GALLERIES = {
     { url: getAssetUrl('/assets/destinations/chopta_snow_camp.jpg'), photographer: 'Dugalbitta Eco Camps', alt: 'Chopta Snow Camping and Stargazing' }
   ],
   adi_kailash: [
-    { url: getAssetUrl('/assets/adi_kailash.jpg'), photographer: 'KMVN Kailash Yatra', alt: 'Sacred Mount Adi Kailash Peak' },
-    { url: getAssetUrl('/assets/om_parvat.jpg'), photographer: 'Pithoragarh Border Expedition', alt: 'Om Parvat Natural Snow Om Crest' },
-    { url: getAssetUrl('/assets/destinations/pithoragarh/adi_kailash_golden.jpg'), photographer: 'Parvati Sarovar Archive', alt: 'Parvati Sarovar Reflections' },
-    { url: getAssetUrl('/assets/destinations/pithoragarh/cover.jpg'), photographer: 'Dharchula Gateway', alt: 'Dharchula Border Suspension Bridge' }
+    { url: ONLINE_PHOTOS.adiKailash, photographer: 'KMVN Kailash Yatra', alt: 'Sacred Mount Adi Kailash Peak' },
+    { url: ONLINE_PHOTOS.parvatiKund, photographer: 'Parvati Sarovar Archive', alt: 'Parvati Sarovar Reflections at Adi Kailash' },
+    { url: ONLINE_PHOTOS.munsiyari, photographer: 'Pithoragarh Border Expedition', alt: 'Panchachuli & Om Parvat Snow Horizon' },
+    { url: ONLINE_PHOTOS.peakClouds, photographer: 'Dharchula High Pass Archive', alt: 'High-Altitude Limestone Ridges' },
+    { url: ONLINE_PHOTOS.ridgeSunrise, photographer: 'Dar-Byans Alpine Trail', alt: 'First Dawn Glow Over Kumaon Peaks' }
   ],
   mussoorie: [
     { url: getAssetUrl('/assets/mussoorie.jpg'), photographer: 'Mussoorie Heritage Trust', alt: 'Mussoorie Queen of Hills Ridge' },
@@ -367,58 +332,19 @@ export function validateImageBelongsToEntity(image, entity) {
   return { valid: true, reason: 'OK' };
 }
 
-// ── 3. High-Resolution Verified Mountain Stays (100% Real Uttarakhand Photography) ─────────
-export const MOUNTAIN_STAY_IMAGES = [
-  getAssetUrl('/assets/stay-1.jpg'),
-  getAssetUrl('/assets/stay-2.jpg'),
-  getAssetUrl('/assets/stay-3.jpg'),
-  getAssetUrl('/assets/stay-4.jpg'),
-  getAssetUrl('/assets/stay-5.jpg'),
-  getAssetUrl('/assets/stay-6.jpg')
-];
+// ── 3. High-Resolution Verified Mountain Stays (100% Online Photography) ─────────
+export const MOUNTAIN_STAY_IMAGES = ONLINE_STAY_POOL;
 
 export const VEHICLE_RENTAL_IMAGES = [
-  getAssetUrl('/assets/himalayan-bike.jpg'),
-  getAssetUrl('/assets/classic-350.jpg'),
-  getAssetUrl('/assets/activa.jpg'),
-  getAssetUrl('/assets/pickup-1.jpg'),
-  getAssetUrl('/assets/pickup-2.jpg'),
-  getAssetUrl('/assets/innova.jpg')
+  ...ONLINE_VEHICLE_POOL.twoWheeler,
+  ...ONLINE_VEHICLE_POOL.suv,
 ];
 
 export function getRealVehicleAsset(name = '', type = '', vehicles = []) {
-  let vehicleNames = '';
-  if (Array.isArray(vehicles) && vehicles.length > 0) {
-    vehicleNames = vehicles.map(v => (v.name || '') + ' ' + (v.type || '') + ' ' + (v.model || '')).join(' ');
-  }
-  const n = (name + ' ' + type + ' ' + vehicleNames).toLowerCase();
-  
-  if (n.includes('himalayan') || n.includes('scram')) {
-    return getAssetUrl('/assets/himalayan-bike.jpg');
-  }
-  if (n.includes('classic 350') || n.includes('classic') || n.includes('standard')) {
-    return getAssetUrl('/assets/classic-350.jpg');
-  }
-  if (n.includes('bullet') || n.includes('meteor') || n.includes('hunter') || n.includes('thunderbird') || n.includes('interceptor')) {
-    return getAssetUrl('/assets/classic-350.jpg');
-  }
-  if (n.includes('apache') || n.includes('pulsar') || n.includes('duke') || n.includes('r15') || n.includes('mt-15') || n.includes('fz') || n.includes('xpulse')) {
-    return getAssetUrl('/assets/himalayan-bike.jpg');
-  }
-  if (n.includes('thar') || n.includes('4x4') || n.includes('jeep') || n.includes('gypsy') || n.includes('offroad') || n.includes('off-road') || n.includes('camper') || n.includes('pickup')) {
-    return getAssetUrl('/assets/pickup-1.jpg');
-  }
-  if (n.includes('scorpio') || n.includes('bolero') || n.includes('suv') || n.includes('safari') || n.includes('xuv') || n.includes('fortuner') || n.includes('ertiga')) {
-    return getAssetUrl('/assets/pickup-2.jpg');
-  }
-  if (n.includes('innova') || n.includes('taxi') || n.includes('cab') || n.includes('chauffeur') || n.includes('sedan') || n.includes('dzire') || n.includes('etios')) {
-    return getAssetUrl('/assets/innova.jpg');
-  }
-  if (n.includes('activa') || n.includes('scooter') || n.includes('scooty') || n.includes('dio') || n.includes('jupiter') || n.includes('access') || n.includes('ntorq')) {
-    return getAssetUrl('/assets/activa.jpg');
-  }
-  
-  return getAssetUrl('/assets/himalayan-bike.jpg');
+  const vehicleNames = Array.isArray(vehicles)
+    ? vehicles.map(v => `${v.name || ''} ${v.type || ''} ${v.model || ''}`).join(' ')
+    : '';
+  return getOnlineFallbackPhoto({ name: `${name} ${vehicleNames}`.trim(), type: type || 'rental' });
 }
 
 /**
@@ -456,16 +382,19 @@ export function getCardImages(item, fallbackUrl = null) {
 
   const addUrl = (val) => {
     if (!val) return;
-    let url = null;
+    let raw = null;
     if (typeof val === 'string' && val.trim() !== '') {
-      url = val.trim();
+      raw = val.trim();
     } else if (typeof val === 'object' && val !== null) {
-      url = val.url || val.src || val.secure_url || val.path || null;
+      raw = val.url || val.src || val.secure_url || val.path || null;
     }
-    if (url && typeof url === 'string' && url.length > 5 && !url.includes('placeholder')) {
-      const check = validateImageBelongsToEntity(val, item);
+    if (!raw || typeof raw !== 'string' || raw.length <= 5) return;
+    if (raw.includes('placeholder') || raw.includes('kmvn-stay.svg') || raw.includes('fallback.svg') || raw.startsWith('data:image/svg')) return;
+    const url = getAssetUrl(raw);
+    if (url && !url.startsWith('data:image/svg')) {
+      const check = validateImageBelongsToEntity(url, item);
       if (check.valid && !images.includes(url)) {
-        images.push(getAssetUrl(url));
+        images.push(url);
       }
     }
   };

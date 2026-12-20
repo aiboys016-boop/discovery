@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   MapPin, Star, Compass, Navigation, Coffee,
-  Mountain, ExternalLink, Sparkles, Camera,
-  CheckCircle2, Info, ChevronRight, X
+  Mountain, Camera, CheckCircle2, X,
+  ExternalLink, Sparkles, Info, ChevronRight
 } from 'lucide-react';
 import { placesApi } from '../api/placesApi';
 import {
-  getAssetUrl,
-  resolveEntityImage,
   getCardImages,
-  handleEntityImageError,
-  getEntityPlaceholderSvg
+  resolveEntityImage,
+  handleEntityImageError
 } from '../utils/imageHelpers';
 
 function calculateHaversineKm(lat1, lon1, lat2, lon2) {
@@ -37,7 +35,7 @@ export default function GooglePlacesRadarWidget({
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPlace, setSelectedPlace] = useState(null);
-  const [isAtlasVerified, setIsAtlasVerified] = useState(true);
+  const [showAllSpots, setShowAllSpots] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -56,7 +54,6 @@ export default function GooglePlacesRadarWidget({
 
         if (isMounted && res?.data) {
           setPlaces(res.data);
-          setIsAtlasVerified(Boolean(res.provider?.includes('MongoDB') || res.provider?.includes('Atlas')));
         }
       } catch (err) {
         console.warn('Could not fetch radar places data:', err);
@@ -96,15 +93,13 @@ export default function GooglePlacesRadarWidget({
     }
   }
 
-  // Display top 8 results
-  const displayPlaces = uniquePlaces.slice(0, 8);
+  // Show compact 3-card row by default so section never bloats page vertically
+  const displayPlaces = showAllSpots ? uniquePlaces.slice(0, 6) : uniquePlaces.slice(0, 3);
 
-  // Balanced Responsive Grid Class System (Prevents 1 isolated card on new row)
   const getGridClass = () => {
-    if (displayPlaces.length === 1) return 'grid grid-cols-1 max-w-md mx-auto gap-4 pt-5';
-    if (displayPlaces.length === 2) return 'grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-4 pt-5';
-    if (displayPlaces.length === 4) return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5';
-    return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-5';
+    if (displayPlaces.length === 1) return 'grid grid-cols-1 max-w-md mx-auto gap-4 pt-4';
+    if (displayPlaces.length === 2) return 'grid grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto gap-4 pt-4';
+    return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4';
   };
 
   return (
@@ -112,28 +107,19 @@ export default function GooglePlacesRadarWidget({
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-stone-100 dark:border-stone-800/80">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0f3d2e]/10 dark:bg-emerald-500/20 text-[#0f3d2e] dark:text-emerald-400 border border-[#0f3d2e]/20 dark:border-emerald-500/30">
-              <Sparkles className="w-3 h-3 text-emerald-500" />
-              Verified Mountain Registry
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-3 h-3" /> {isAtlasVerified ? 'MongoDB Atlas Verified' : 'Live Terrain Radar'}
-            </span>
-          </div>
           <h3 className="text-lg font-bold text-stone-900 dark:text-stone-100">
-            Hidden Spots, Stays & Landmarks near {locationName}
+            Nearby Spots &amp; Landmarks
           </h3>
           <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-            Authentic verified spots, homestays, viewpoints and attractions from the official Uttarakhand database
+            Viewpoints, dhabas, and campsites around {locationName}
           </p>
         </div>
 
         {/* Filter Tabs */}
         <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800/80 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
           {[
-            { id: 'all', label: 'All Radar', icon: Compass },
-            { id: 'viewpoints', label: 'Hidden Spots', icon: Mountain },
+            { id: 'all', label: 'All', icon: Compass },
+            { id: 'viewpoints', label: 'Viewpoints', icon: Mountain },
             { id: 'food', label: 'Dhabas & Chai', icon: Coffee },
             { id: 'lodging', label: 'Campsites', icon: Camera }
           ].map(tab => {
@@ -198,7 +184,7 @@ export default function GooglePlacesRadarWidget({
                 className="group relative flex flex-col bg-stone-50/60 dark:bg-[#16231c] rounded-xl border border-stone-200/80 dark:border-stone-800/90 overflow-hidden hover:shadow-md hover:border-[#0f3d2e]/40 dark:hover:border-emerald-500/40 transition-all duration-200"
               >
                 {/* Photo Thumbnail with Safe onError Fallback */}
-                <div className="relative h-44 w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
+                <div className="relative h-32 w-full overflow-hidden bg-stone-100 dark:bg-stone-800">
                   <img 
                     src={primaryPhoto} 
                     alt={place.name}
@@ -209,20 +195,6 @@ export default function GooglePlacesRadarWidget({
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
-                  
-                  {/* Badges */}
-                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                    {place.is_hidden_gem && (
-                      <span className="bg-amber-500/90 backdrop-blur-md text-stone-900 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
-                        <Sparkles className="w-2.5 h-2.5" /> Hidden Gem
-                      </span>
-                    )}
-                    {place.open_now && (
-                      <span className="bg-emerald-600/90 backdrop-blur-md text-white text-[10px] font-medium px-2 py-0.5 rounded-full shadow-sm">
-                        Open Now
-                      </span>
-                    )}
-                  </div>
 
                   {/* Rating & Distance Tag */}
                   <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-white text-xs">
@@ -265,30 +237,43 @@ export default function GooglePlacesRadarWidget({
                   </div>
 
                   {/* Action Bar */}
-                  <div className="pt-3 mt-3 border-t border-stone-200/60 dark:border-stone-800/60 flex items-center justify-between gap-2">
+                  <div className="pt-2.5 mt-2.5 border-t border-stone-200/60 dark:border-stone-800/60 flex items-center justify-between gap-2">
                     <button
+                      type="button"
                       onClick={() => setSelectedPlace(place)}
-                      className="text-xs font-semibold text-[#0f3d2e] dark:text-emerald-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                      className="text-xs font-semibold text-[#0f3d2e] dark:text-emerald-400 hover:underline inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      Photos & Reviews
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      Photos &amp; Info
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                     </button>
 
                     <a
                       href={mapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0f3d2e] text-white hover:bg-[#165540] dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors shadow-xs"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0f3d2e] text-white hover:bg-[#165540] dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors shadow-xs whitespace-nowrap shrink-0"
                     >
-                      <Navigation className="w-3 h-3" />
+                      <Navigation className="w-3 h-3 shrink-0" />
                       Navigate
-                      <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                      <ExternalLink className="w-2.5 h-2.5 opacity-70 shrink-0" />
                     </a>
                   </div>
                 </div>
               </div>
             );
           })}
+        </div>
+      )}
+
+      {!loading && uniquePlaces.length > 3 && (
+        <div className="pt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setShowAllSpots((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer"
+          >
+            {showAllSpots ? 'Show Fewer Spots ↑' : `Show ${Math.min(uniquePlaces.length, 6) - 3} More Spots ↓`}
+          </button>
         </div>
       )}
 
@@ -307,7 +292,7 @@ export default function GooglePlacesRadarWidget({
             </button>
 
             <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-1 uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" /> Verified Mountain Spot
+              <Sparkles className="w-3.5 h-3.5" /> Spot Details
             </div>
 
             <h3 className="text-xl font-black text-stone-900 dark:text-stone-100">

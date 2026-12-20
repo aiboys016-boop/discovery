@@ -288,6 +288,12 @@ export const createBooking = async (req, res) => {
         const partnerDoc = await PartnerListing.findById(rentalRef);
         if (partnerDoc) {
           rentalDoc = {
+            name: partnerDoc.title,
+            category: partnerDoc.category || 'Rental',
+            district: partnerDoc.district || 'Uttarakhand',
+            city: partnerDoc.city || '',
+            address: partnerDoc.address || '',
+            pricePerDay: partnerDoc.pricing?.amount || partnerDoc.pricing?.basePrice || 1200,
             vehicles: [{
               name: partnerDoc.title,
               type: partnerDoc.category || 'Adventure Bike',
@@ -305,7 +311,7 @@ export const createBooking = async (req, res) => {
           type: v.type,
           pricePerDay: v.pricePerDay
         };
-        const rate = v.pricePerDay || 0;
+        const rate = v.pricePerDay || rentalDoc.pricePerDay || 0;
         subtotal = rate * days * qty;
         total = subtotal;
         pricingSnapshot = {
@@ -318,15 +324,27 @@ export const createBooking = async (req, res) => {
           provenance: rate > 0 ? 'VERIFIED' : 'UNKNOWN'
         };
       } else {
+        const resolvedRate = rentalDoc.pricePerDay || 0;
+        subtotal = resolvedRate * days * qty;
+        total = subtotal;
+        pricingSnapshot = {
+          amount: resolvedRate,
+          unit: 'day',
+          currency: 'INR',
+          quantity: qty,
+          subtotal,
+          total,
+          provenance: 'UNKNOWN'
+        };
         amountNotes = 'Vehicle not specified or not found';
       }
 
       listingSnapshot = {
-        title: rentalDoc.name,
+        title: rentalDoc.name || vehicleName || 'Rental Vehicle',
         category: rentalDoc.category || rentalDoc.type || 'Rental',
         district: rentalDoc.district,
         listingType: 'Rental',
-        location: rentalDoc.city ? `${rentalDoc.city}, ${rentalDoc.district}` : (rentalDoc.address || rentalDoc.district || 'Uttarakhand')
+        location: rentalDoc.city ? `${rentalDoc.city}, ${rentalDoc.district || 'Uttarakhand'}` : (rentalDoc.address || rentalDoc.district || 'Uttarakhand')
       };
 
     // 7. Static Guide Flow

@@ -14,7 +14,7 @@ const CACHE_TTL_SECONDS = 86400; // 24 hours
 const VERIFIED_LOCATION_PHOTOS = {
   kedarnath: [
     { url: 'https://images.unsplash.com/photo-1605649487212-47bdab064df7?auto=format&fit=crop&w=1200&q=80', photographer: 'Pahadi Visual Archive', alt: 'Kedarnath Temple Sacred Jyotirlinga', source: 'Verified Uttarakhand Archive' },
-    { url: 'https://images.unsplash.com/photo-1627882672776-8803eb6dfb92?auto=format&fit=crop&w=1200&q=80', photographer: 'Devbhoomi Mandir Trust', alt: 'Kedarnath Ancient Sanctum Sanctorum', source: 'Verified Uttarakhand Archive' },
+    { url: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1200&q=80', photographer: 'Devbhoomi Mandir Trust', alt: 'Kedarnath Ancient Sanctum Sanctorum', source: 'Verified Uttarakhand Archive' },
   ],
   badrinath: [
     { url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80', photographer: 'Badri Kedar Temple Committee', alt: 'Badrinath Temple Main Facade', source: 'Verified Uttarakhand Archive' },

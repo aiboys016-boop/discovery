@@ -12,10 +12,10 @@ export function DestinationStaysNearby({ destination, stays }) {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h3 className="text-xl font-black text-stone-900 tracking-tight">
-            Verified Mountain Stays Nearby
+            Stays Nearby
           </h3>
           <p className="text-xs text-stone-500">
-            KMVN rest houses, alpine camps, and authentic homestays in {destination.district}
+            Homestays, lodges, and camps in {destination.district}
           </p>
         </div>
         <Link to="/stays" className="text-xs font-black text-[#0f3d2e] hover:underline">
@@ -41,8 +41,13 @@ export function DestinationStaysNearby({ destination, stays }) {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <span className="absolute top-2 left-2 z-10 bg-[#0f3d2e]/90 text-emerald-200 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs backdrop-blur-md">
-                    🏡 KMVN / Partner
+                    {stay.isPartnerListing ? '🏡 Pahadi Partner' : '🏡 KMVN / Govt'}
                   </span>
+                  {(stay.isFixedPrice || stay.isPartnerListing) && (
+                    <span className="absolute top-2 right-2 z-10 bg-white/95 text-[#0f3d2e] border border-emerald-200 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs">
+                      Fixed Price
+                    </span>
+                  )}
                 </div>
                 <h4 className="font-bold text-stone-900 text-sm line-clamp-1 group-hover:text-[#0f3d2e] transition-colors">
                   {stay.name}
@@ -61,7 +66,8 @@ export function DestinationStaysNearby({ destination, stays }) {
                   </span>
                 </div>
                 <Link
-                  to={`/stays/${stay.slug}`}
+                  to={`/stays/${stay.slug || stay._id}`}
+                  state={{ preloadedItem: stay }}
                   className="px-3 py-1.5 rounded-xl bg-[#0f3d2e] text-white text-xs font-bold hover:bg-[#165540] transition shadow-xs"
                 >
                   View Stay
@@ -81,10 +87,10 @@ export function DestinationAdventuresNearby({ destination, thingsToDo }) {
       <div className="flex items-center justify-between mb-5">
         <div>
           <h3 className="text-xl font-black text-stone-900 tracking-tight">
-            Expeditions &amp; Treks Around {destination.name}
+            Activities &amp; Treks
           </h3>
           <p className="text-xs text-stone-500">
-            Curated adventures guided by certified mountaineers
+            Trails and outdoor activities near {destination.name}
           </p>
         </div>
         <Link to="/activities" className="text-xs font-black text-[#0f3d2e] hover:underline">
@@ -96,7 +102,8 @@ export function DestinationAdventuresNearby({ destination, thingsToDo }) {
         {thingsToDo.slice(0, 4).map((act) => (
           <Link
             key={act._id || act.slug}
-            to={`/activities/${act.slug}`}
+            to={`/activities/${act.slug || act._id}`}
+            state={{ preloadedItem: act }}
             className="bg-stone-50/70 rounded-2xl p-3 border border-stone-200/80 flex items-center gap-3 hover:border-[#0f3d2e]/40 hover:shadow-md transition-all group"
           >
             <div className="w-16 h-16 rounded-xl overflow-hidden bg-stone-200 shrink-0">
@@ -145,7 +152,7 @@ export function DestinationKeyFactsGrid({ destination, bestTime, durationText, r
             <Calendar size={20} />
           </div>
           <div>
-            <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Prime Season</span>
+            <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Best Time to Visit</span>
             <p className="text-sm font-extrabold text-stone-900">{bestTime}</p>
           </div>
         </div>
@@ -165,7 +172,7 @@ export function DestinationKeyFactsGrid({ destination, bestTime, durationText, r
             <Star size={20} className="fill-amber-400" />
           </div>
           <div>
-            <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Traveler Verdict</span>
+            <span className="text-[10px] font-black text-stone-400 uppercase tracking-wider block">Rating</span>
             <p className="text-sm font-extrabold text-stone-900">
               {ratingVal} / 5{' '}
               {reviewCount ? (
@@ -199,7 +206,7 @@ export function DestinationCopilotSidebar({ destination, copilotPrompt, setCopil
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0f3d2e]"></span>
             </span>
-            <span className="text-xs font-black text-stone-900 tracking-tight">AI Travel Copilot</span>
+            <span className="text-xs font-black text-stone-900 tracking-tight">Trip Assistant</span>
           </div>
           <span className="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
             Online
@@ -207,10 +214,10 @@ export function DestinationCopilotSidebar({ destination, copilotPrompt, setCopil
         </div>
 
         <h3 className="text-lg font-black text-stone-900 leading-tight mb-1">
-          Plan your {destination.name} journey
+          Plan your {destination.name} trip
         </h3>
         <p className="text-xs text-stone-500 leading-relaxed mb-4">
-          Instant high-altitude itineraries, transit route planning, and verified mountain weather updates.
+          Get itinerary ideas, route tips, and weather info for {destination.name}.
         </p>
 
         <div className="space-y-1.5 mb-4">
@@ -255,22 +262,21 @@ export function DestinationCopilotSidebar({ destination, copilotPrompt, setCopil
             type="submit"
             className="w-full py-2.5 rounded-xl bg-[#0f3d2e] hover:bg-[#165540] text-white text-xs font-black flex items-center justify-center gap-2 shadow-xs transition cursor-pointer active:scale-95"
           >
-            <Zap size={14} className="fill-current text-emerald-300" />
-            <span>Ask AI Copilot for {destination.name}</span>
+            <Send size={13} className="text-emerald-300" />
+            <span>Ask About {destination.name}</span>
           </button>
         </form>
       </div>
 
       <div className="bg-stone-50 rounded-3xl p-5 border border-stone-200 space-y-3">
         <div className="flex items-center gap-2 text-stone-900 font-black text-xs uppercase tracking-wider">
-          <Radio size={14} className="text-emerald-700 animate-pulse" />
-          <span>24/7 Mountain Safety Desk</span>
+          <span>Emergency Helpline</span>
         </div>
         <p className="text-xs text-stone-600 leading-relaxed">
-          Emergency SDRF patrol grids &amp; BRO route clearances active along {destination.district} corridors.
+          State emergency &amp; tourist helpline numbers for {destination.district}.
         </p>
         <div className="pt-2 border-t border-stone-200 flex items-center justify-between text-xs">
-          <span className="font-bold text-stone-500">SDRF Helpline:</span>
+          <span className="font-bold text-stone-500">Helpline:</span>
           <span className="font-black text-rose-600">112 / 1364</span>
         </div>
       </div>

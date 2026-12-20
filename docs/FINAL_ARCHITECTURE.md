@@ -77,7 +77,7 @@ Destinations     Stays      Rentals         Guides    Activities    Transports
 * **Core Stack:** React 19, Vite, Tailwind CSS (Vanilla utilities + CSS variables), React Router v7, Zustand, Axios, React-Leaflet.
 * **Aesthetic Standard:** Forest green (`#1b4332`), Warm cream/off-white (`#faf9f6`), subtle gold/earth-brown (`#b08968`), crisp typography, rounded cards (`rounded-2xl`, `rounded-3xl`), micro-interactions, responsive layouts.
 * **Component Deconstruction Policy (Phase 0 Fix):**
-  - Extract monolithic logic from [`MyTripPage.jsx`](file:///c:/Users/ak/Desktop/DISCOVERY%20UTTARAKHAND/Frontend/src/pages/MyTripPage.jsx) into modular components:
+  - Extract monolithic logic from [`MyTripPage.jsx`](../Frontend/src/pages/MyTripPage.jsx) into modular components:
     - `Frontend/src/components/planner/DayCard.jsx` (5-part day card structure).
     - `Frontend/src/components/planner/JourneySegmentStepper.jsx` (transit legs, changeover notes).
     - `Frontend/src/components/planner/BudgetBreakdownCard.jsx` (deterministic cost display).
@@ -90,7 +90,7 @@ Destinations     Stays      Rentals         Guides    Activities    Transports
 
 ### 2.2 Backend Subsystem
 * **Core Stack:** Node.js, Express.js (ES Modules), Mongoose, JWT, bcryptjs, Multer + Cloudinary.
-* **Routing Architecture:** Standardized REST endpoints mounted in [`server.js`](file:///c:/Users/ak/Desktop/DISCOVERY%20UTTARAKHAND/backend/server.js).
+* **Routing Architecture:** Standardized REST endpoints mounted in [`server.js`](../backend/server.js).
 * **Response Envelope Standard:**
   ```json
   {
@@ -105,7 +105,7 @@ Destinations     Stays      Rentals         Guides    Activities    Transports
 
 ### 2.3 MongoDB Atlas Persistence Layer
 * **Clean Single-Entity Principle:**
-  - Resolve `Trip.js` vs `SavedTrip.js` duplicate debt: [`backend/models/SavedTrip.js`](file:///c:/Users/ak/Desktop/DISCOVERY%20UTTARAKHAND/backend/models/SavedTrip.js) is canonical; `Trip.js` is deprecated/aliased.
+  - Resolve `Trip.js` vs `SavedTrip.js` duplicate debt: [`backend/models/SavedTrip.js`](../backend/models/SavedTrip.js) is canonical; `Trip.js` is deprecated/aliased.
   - Distinct collections with 2dsphere indexes for spatial queries:
     - `destinations`, `stays`, `rentals`, `guides`, `activities`, `spirituals`, `cultures`, `transports`, `savedtrips`, `bookings`, `reviews`, `favorites`, `partners`, `verificationrecords`.
 

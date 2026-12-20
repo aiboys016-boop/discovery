@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { PhoneCall, Mail, AlertTriangle } from 'lucide-react';
+import { PhoneCall, Mail } from 'lucide-react';
 
 const Footer = () => {
   return (
@@ -51,15 +51,8 @@ const Footer = () => {
             <h4 className="text-[11px] font-bold text-slate-900 uppercase tracking-wider">Plan &amp; Safety</h4>
             <ul className="space-y-1.5 text-xs text-stone-600">
               <li><Link to="/trip-planner" className="hover:text-[#0f3d2e] transition-colors">Trip Planner</Link></li>
-              <li><Link to="/copilot" className="hover:text-[#0f3d2e] transition-colors">AI Travel Chat</Link></li>
-              <li><Link to="/map" className="hover:text-[#0f3d2e] transition-colors">Live Map</Link></li>
+              <li><Link to="/copilot" className="hover:text-[#0f3d2e] transition-colors">Travel Chat</Link></li>
               <li><Link to="/guides" className="hover:text-[#0f3d2e] transition-colors">Local Guides</Link></li>
-              <li>
-                <Link to="/rescue-ops" className="inline-flex items-center gap-1 text-rose-700 hover:text-rose-800 font-semibold transition-colors">
-                  <AlertTriangle size={11} className="shrink-0" />
-                  <span>Rescue Ops &amp; SOS</span>
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -69,6 +62,8 @@ const Footer = () => {
             <ul className="space-y-1.5 text-xs text-stone-600">
               <li><Link to="/partner/login" className="hover:text-[#0f3d2e] transition-colors">Partner Portal</Link></li>
               <li><Link to="/partner/onboarding" className="hover:text-[#0f3d2e] transition-colors">List Your Property</Link></li>
+              <li><Link to="/partner/onboarding?type=rental" className="hover:text-[#0f3d2e] transition-colors">List Your Car / Bike</Link></li>
+              <li><Link to="/partner/onboarding?type=guide" className="hover:text-[#0f3d2e] transition-colors">List Trips &amp; Treks</Link></li>
               <li><Link to="/reviews" className="hover:text-[#0f3d2e] transition-colors">Traveler Reviews</Link></li>
               <li><Link to="/login" className="hover:text-[#0f3d2e] transition-colors">Sign In</Link></li>
             </ul>

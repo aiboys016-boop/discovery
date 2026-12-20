@@ -27,7 +27,7 @@ const Spiritual = () => {
         <CategoryHero 
           title="Spiritual & Sacred Uttarakhand"
           subtitle="Explore the sacred places, ancient temples and spiritual journeys of the Himalayas."
-          bgImage="https://images.unsplash.com/photo-1627882672776-8803eb6dfb92?q=80&w=2000&auto=format&fit=crop"
+          bgImage="https://images.pexels.com/photos/2161467/pexels-photo-2161467.jpeg?auto=compress&cs=tinysrgb&w=1200"
         />
         
         <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">

@@ -1,21 +1,20 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import ReviewSection from '../components/ReviewSection';
 import BookingModal from '../components/booking/BookingModal';
-import { ArrowLeft, Star, MapPin, Calendar, Compass, Phone, ShieldCheck, ChevronRight, Mountain, Sparkles, CheckCircle2, AlertCircle, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, Star, MapPin, Calendar, CheckCircle2, AlertCircle, Minus, Plus, Mountain } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { createBooking } from '../api/bookingApi';
 import { useMapStore } from '../store/mapStore';
 import api from '../api/api';
 
 import { getRentals, getVehicleImage } from '../api/rentalApi';
-import { getStays } from '../api/stayApi';
+import { getStays, getCachedStayBySlug } from '../api/stayApi';
 import { getSpiritualPlaces } from '../api/spiritualApi';
 import { getCulturePlaces } from '../api/cultureApi';
 import { getActivities } from '../api/activityApi';
-import { getHimalayanFallbackImage } from '../utils/imageHelpers';
+import { getAssetUrl, getHimalayanFallbackImage } from '../utils/imageHelpers';
 
 const categoryNames = {
   rentals: 'Rentals',
@@ -25,45 +24,61 @@ const categoryNames = {
   activities: 'Activities'
 };
 
+const detailCache = new Map();
+const relatedCache = new Map();
+
 const normalizeImgUrl = (url) => {
-  if (!url || typeof url !== 'string') return url;
-  let fixed = url;
-  if (fixed.includes('upload.wikimedia.org/wikipedia/commons/thumb/')) {
-    fixed = fixed.replace('upload.wikimedia.org/wikipedia/commons/thumb/', 'thumb.wikimedia.org/wikipedia/commons/thumb/');
+  if (!url || typeof url !== 'string') return '';
+  let next = url.trim();
+  if (next.includes('/1280px-') && !next.includes('Parvati_Kund')) {
+    next = next.replace('/1280px-', '/1920px-');
   }
-  if (fixed.includes('/1280px-')) {
-    fixed = fixed.replace('/1280px-', '/1920px-');
-  }
-  return fixed;
+  return getAssetUrl(next) || next;
 };
 
-const getImageSrc = (record, cat = '') => {
+const isSyntheticOrMissing = (val) => {
+  if (!val || typeof val !== 'string') return true;
+  const s = val.trim();
+  return !s || s.startsWith('data:image/svg') || s.includes('placeholder') || s.includes('kmvn-stay.svg') || s.includes('fallback.svg');
+};
+
+const extractDirectImageUrl = (record) => {
+  if (!record) return null;
+  const candidates = [
+    record.coverImage?.url,
+    typeof record.coverImage === 'string' ? record.coverImage : null,
+    record.image?.url,
+    typeof record.image === 'string' ? record.image : null,
+    Array.isArray(record.images) ? (record.images[0]?.url || (typeof record.images[0] === 'string' ? record.images[0] : null)) : null,
+    Array.isArray(record.gallery) ? (record.gallery[0]?.url || (typeof record.gallery[0] === 'string' ? record.gallery[0] : null)) : null,
+  ];
+  for (const raw of candidates) {
+    if (!isSyntheticOrMissing(raw) && !raw.includes('Bhatta_fall') && !raw.includes('Lake_Mist')) {
+      return normalizeImgUrl(raw);
+    }
+  }
+  return null;
+};
+
+const getImageSrc = (record) => {
   if (!record) return getHimalayanFallbackImage(null);
-  if (record.coverImage?.url && !record.coverImage.url.includes('Bhatta_fall') && !record.coverImage.url.includes('Lake_Mist')) return normalizeImgUrl(record.coverImage.url);
-  if (typeof record.coverImage === 'string' && record.coverImage.length > 0) return normalizeImgUrl(record.coverImage);
-  if (record.image?.url) return normalizeImgUrl(record.image.url);
-  if (typeof record.image === 'string' && record.image.length > 0) return normalizeImgUrl(record.image);
-  if (Array.isArray(record.images) && record.images.length > 0) {
-    const first = record.images[0];
-    if (first?.url) return normalizeImgUrl(first.url);
-    if (typeof first === 'string' && first.length > 0) return normalizeImgUrl(first);
-  }
-  if (Array.isArray(record.gallery) && record.gallery.length > 0) {
-    const first = record.gallery[0];
-    if (first?.url) return normalizeImgUrl(first.url);
-    if (typeof first === 'string' && first.length > 0) return normalizeImgUrl(first);
-  }
-  return getHimalayanFallbackImage(record);
+  return extractDirectImageUrl(record) || getHimalayanFallbackImage(record);
 };
 
 const DetailPage = () => {
   const { category, slug } = useParams();
-  const navigate = useNavigate();
-  const { isAuthenticated, requireAuth } = useAuth();
-  
-  const [item, setItem] = useState(null);
-  const [related, setRelated] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const { requireAuth } = useAuth();
+
+  const initialCacheKey = `${category}:${slug}`;
+  const preloadedInitial =
+    location.state?.preloadedItem ||
+    detailCache.get(initialCacheKey) ||
+    ((category === 'stays' || category === 'stay') ? getCachedStayBySlug(slug) : null);
+
+  const [item, setItem] = useState(preloadedInitial);
+  const [related, setRelated] = useState(() => relatedCache.get(initialCacheKey) || null);
+  const [loading, setLoading] = useState(!preloadedInitial);
   const [error, setError] = useState(null);
 
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -75,7 +90,7 @@ const DetailPage = () => {
     endDate: threeDaysStr,
     guests: 1
   });
-  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingLoading] = useState(false);
   const [bookingMsg, setBookingMsg] = useState('');
   const [showBookingModal, setShowBookingModal] = useState(false);
 
@@ -90,24 +105,51 @@ const DetailPage = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    
-    const fetchDetails = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        
-        // 1. Direct fetch by slug if possible
-        let found = null;
-        try {
-          const directRes = await api.get(`/${category}/${slug}`);
-          if (directRes.data?.success && directRes.data?.data) {
-            found = directRes.data.data;
-          }
-        } catch {
-          // fallback to list fetch
-        }
+    let active = true;
+    const cacheKey = `${category}:${slug}`;
+    const instantItem =
+      location.state?.preloadedItem ||
+      detailCache.get(cacheKey) ||
+      ((category === 'stays' || category === 'stay') ? getCachedStayBySlug(slug) : null);
 
-        if (!found) {
+    if (instantItem) {
+      setItem(instantItem);
+      setLoading(false);
+      setError(null);
+    } else {
+      setLoading(true);
+      setError(null);
+    }
+    if (relatedCache.has(cacheKey)) {
+      setRelated(relatedCache.get(cacheKey));
+    }
+
+    const fetchDetails = async () => {
+      const [directRes, relRes] = await Promise.allSettled([
+        api.get(`/${category}/${slug}`, { timeout: 6000 }),
+        api.get(`/${category}/${slug}/related`, { timeout: 6000 })
+      ]);
+
+      if (!active) return;
+
+      if (relRes.status === 'fulfilled' && relRes.value?.data?.success && relRes.value?.data?.data) {
+        relatedCache.set(cacheKey, relRes.value.data.data);
+        setRelated(relRes.value.data.data);
+      }
+
+      let found = directRes.status === 'fulfilled' && directRes.value?.data?.success
+        ? directRes.value.data.data
+        : null;
+
+      if (found) {
+        detailCache.set(cacheKey, found);
+        setItem(found);
+        setLoading(false);
+        return;
+      }
+
+      if (!instantItem) {
+        try {
           let res;
           if (category === 'rentals' || category === 'rental') res = await getRentals();
           else if (category === 'stays' || category === 'stay') res = await getStays();
@@ -115,35 +157,27 @@ const DetailPage = () => {
           else if (category === 'culture') res = await getCulturePlaces();
           else if (category === 'activities' || category === 'activity') res = await getActivities();
 
-          if (res && res.success && Array.isArray(res.data)) {
-            found = res.data.find(i => i.slug === slug || i._id === slug);
+          if (!active) return;
+          if (res?.success && Array.isArray(res.data)) {
+            found = res.data.find((i) => i.slug === slug || i._id === slug || i.id === slug);
           }
-        }
-
-        if (found) {
-          setItem(found);
-        } else {
-          setError('Unable to load details. Item not found.');
-        }
-
-        // 2. Fetch related items
-        try {
-          const relRes = await api.get(`/${category}/${slug}/related`);
-          if (relRes.data?.success && relRes.data?.data) {
-            setRelated(relRes.data.data);
+          if (found) {
+            detailCache.set(cacheKey, found);
+            setItem(found);
+          } else {
+            setError('Unable to load details. Item not found.');
           }
         } catch {
-          // related is optional
+          if (active) setError('Unable to load data. Please try again.');
+        } finally {
+          if (active) setLoading(false);
         }
-      } catch (err) {
-        setError('Unable to load data. Please try again.');
-      } finally {
-        setLoading(false);
       }
     };
-    
+
     fetchDetails();
-  }, [category, slug]);
+    return () => { active = false; };
+  }, [category, slug, location.state]);
 
   const handleReserveClick = () => {
     if (!bookingData.startDate || !bookingData.endDate) {
@@ -221,8 +255,8 @@ const DetailPage = () => {
         </div>
 
         {/* Hero Section */}
-        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full mb-14">
-          <div className="relative w-full h-[500px] md:h-[600px] rounded-[2.5rem] overflow-hidden bg-beige shadow-md">
+        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full mb-8">
+          <div className="relative w-full h-[240px] sm:h-[300px] md:h-[350px] rounded-3xl overflow-hidden bg-stone-900 shadow-md">
             <img 
               src={resolvedHeroImg} 
               alt={item.name}
@@ -234,22 +268,22 @@ const DetailPage = () => {
                 Representative photo
               </div>
             )}
-            {(item.image?.attribution || item.coverImage?.attribution) && (
+            {extractDirectImageUrl(item) && (item.image?.attribution || item.coverImage?.attribution) && !String(item.image?.attribution || item.coverImage?.attribution).includes('Brand System') && (
               <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-sm text-white/80 text-[10px] px-2.5 py-1 rounded">
                 Photo: {item.image?.attribution || item.coverImage?.attribution}
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
             
-            <div className="absolute bottom-0 left-0 w-full p-8 md:p-14">
-              <span className="inline-block bg-white/20 backdrop-blur-md text-white text-xs font-black tracking-widest px-3.5 py-1.5 rounded-full mb-3 uppercase border border-white/20">
+            <div className="absolute bottom-0 left-0 w-full p-5 sm:p-8 md:p-10">
+              <span className="inline-block bg-white/20 backdrop-blur-md text-white text-xs font-black tracking-widest px-3.5 py-1.5 rounded-full mb-2.5 uppercase border border-white/20">
                 {item.category || item.label || item.type || categoryNames[category]}
               </span>
-              <h1 className="text-4xl md:text-6xl font-black text-white mb-3 drop-shadow-md font-display">
+              <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-white mb-2 drop-shadow-md font-display">
                 {item.name}
               </h1>
-              <p className="text-lg md:text-xl text-white/90 font-medium flex items-center gap-2 drop-shadow">
-                <MapPin size={18} /> {locationText}
+              <p className="text-sm sm:text-base md:text-lg text-white/90 font-medium flex items-center gap-2 drop-shadow">
+                <MapPin size={16} /> {locationText}
               </p>
             </div>
           </div>
@@ -439,13 +473,11 @@ const DetailPage = () => {
                   </>
                 ) : (
                   <>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#0f3d2e] text-[10px] font-bold uppercase tracking-wider mb-2 border border-emerald-200">
-                      <Sparkles size={12} className="text-emerald-700" />
-                      <span>Context-Aware Trip Scheduler</span>
-                    </div>
-                    <h3 className="text-xl font-black text-text-dark mb-2 font-display uppercase">Plan Your Visit</h3>
-                    <p className="text-muted-text text-xs mb-5 leading-relaxed">
-                      Schedule {item.name} into your active itinerary day or build a custom AI plan.
+                    <h3 className="text-lg sm:text-xl font-black text-text-dark mb-1.5 tracking-tight">
+                      Plan Your Visit
+                    </h3>
+                    <p className="text-muted-text text-xs mb-4 leading-relaxed">
+                      Save {item.name} to your trip or find nearby stays and rentals.
                     </p>
 
                     <button 
@@ -461,46 +493,30 @@ const DetailPage = () => {
                           rating: item.rating || 4.8
                         });
                       }}
-                      className="w-full bg-[#0f3d2e] hover:bg-[#144c3a] text-white py-3 rounded-2xl font-bold text-xs mb-2.5 text-center flex items-center justify-center gap-1.5 transition-all shadow-md uppercase tracking-wider cursor-pointer"
+                      className="w-full bg-[#0f3d2e] hover:bg-[#144c3a] text-white py-3 rounded-xl font-bold text-xs mb-3 text-center flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
                     >
                       <Mountain size={14} className="text-emerald-300" />
-                      <span>Add to Itinerary Day</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        useMapStore.getState().setPlannerForm({
-                          destination: item.name,
-                          destinationId: item._id || item.slug,
-                          origin: 'Dehradun, Uttarakhand'
-                        });
-                        navigate(`/trip-planner?destination=${encodeURIComponent(item.name)}`);
-                      }}
-                      className="w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 py-3 rounded-2xl font-black text-xs mb-4 text-center flex items-center justify-center gap-1.5 transition-all shadow-sm uppercase tracking-wider cursor-pointer"
-                    >
-                      <Sparkles size={14} className="text-slate-950" />
-                      <span>Plan Trip for {item.name}</span>
+                      <span>+ Add to Trip</span>
                     </button>
 
                     {/* Quick Marketplace Links */}
                     <div className="pt-3 border-t border-stone-200 space-y-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                        Quick Actions for {item.name}:
+                        Nearby Options
                       </span>
                       <div className="flex flex-col gap-1.5">
                         <Link
-                          to={`/stays?location=${encodeURIComponent(item.name)}`}
-                          className="px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-emerald-50 text-slate-700 hover:text-[#0f3d2e] text-xs font-semibold flex items-center justify-between border border-stone-200 transition"
+                          to={`/stays?location=${encodeURIComponent(item.district || item.city || item.name)}`}
+                          className="px-3 py-2 rounded-xl bg-stone-50 hover:bg-emerald-50 text-slate-700 hover:text-[#0f3d2e] text-xs font-semibold flex items-center justify-between border border-stone-200 transition"
                         >
-                          <span>🏨 Find Stays in {item.name}</span>
+                          <span>Stays near {item.name}</span>
                           <span className="text-emerald-700">→</span>
                         </Link>
                         <Link
                           to={`/rentals?city=${encodeURIComponent(item.district || item.city || item.name)}`}
-                          className="px-3 py-1.5 rounded-xl bg-stone-50 hover:bg-emerald-50 text-slate-700 hover:text-[#0f3d2e] text-xs font-semibold flex items-center justify-between border border-stone-200 transition"
+                          className="px-3 py-2 rounded-xl bg-stone-50 hover:bg-emerald-50 text-slate-700 hover:text-[#0f3d2e] text-xs font-semibold flex items-center justify-between border border-stone-200 transition"
                         >
-                          <span>🚗 Rentals in {item.name}</span>
+                          <span>Rentals in {item.district || item.city || item.name}</span>
                           <span className="text-emerald-700">→</span>
                         </Link>
                       </div>
@@ -508,7 +524,6 @@ const DetailPage = () => {
                   </>
                 );
               })()}
-              <p className="text-[11px] text-center text-muted-text mt-4">Verified Uttarakhand Tourism data</p>
             </div>
           </div>
         </div>

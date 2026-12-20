@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import HeroSection from '../components/HeroSection';
-import PersonalizedNearYouSection from '../components/home/PersonalizedNearYouSection';
 import ExploreSection from '../components/ExploreSection';
 import ReviewSection from '../components/ReviewSection';
 import Footer from '../components/Footer';
@@ -36,7 +35,6 @@ const Home = () => {
       <Navbar />
       <main className="flex-grow flex flex-col pb-8">
         <HeroSection />
-        <PersonalizedNearYouSection />
         <ExploreSection />
         <ReviewSection targetId="general" targetType="site" />
       </main>

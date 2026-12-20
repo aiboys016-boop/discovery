@@ -6,7 +6,33 @@ import PartnerListing from '../models/PartnerListing.js';
 import Guide from '../models/Guide.js';
 import Spiritual from '../models/Spiritual.js';
 import Culture from '../models/Culture.js';
+import googlePlacesService from '../services/googlePlacesService.js';
 import { cacheGet, cacheSet } from '../config/redis.js';
+
+function estimateMealRange(place) {
+  const typesStr = (Array.isArray(place?.types) ? place.types.join(' ') : '').toLowerCase();
+  const nameStr = (place?.name || '').toLowerCase();
+  if (/dhaba|chai|tea|maggi|cafe|fast_food/.test(`${typesStr} ${nameStr}`)) {
+    return '₹120 – ₹280 (Tea / Maggi / Thali)';
+  }
+  return '₹250 – ₹550 (Meal for 1)';
+}
+
+function formatBestSeasonLabel(raw) {
+  if (!raw) return 'March – June & Sept – Nov';
+  const trimmed = String(raw).trim();
+  if (/^\d+(?:\s*,\s*\d+)+$/.test(trimmed)) {
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const nums = trimmed.split(',').map((n) => parseInt(n.trim(), 10)).filter((n) => n >= 1 && n <= 12);
+    if (nums.length > 0) {
+      const contiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+      return contiguous && nums.length > 1
+        ? `${MONTHS[nums[0] - 1]} – ${MONTHS[nums[nums.length - 1] - 1]}`
+        : nums.map((n) => MONTHS[n - 1]).join(', ');
+    }
+  }
+  return trimmed;
+}
 
 // Haversine distance strictly in km
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
@@ -217,25 +243,27 @@ export const getDestinationExplore = async (req, res) => {
       rawStays = [...rawStays, ...districtStays];
     }
 
-    // Query active partner homestays
+    // Query active partner homestays, Pahadi huts, camps & experiences (PINNED ON TOP)
     try {
       const partnerStays = await PartnerListing.find({
-        listingType: { $in: ['Stay', 'stay', 'Homestay', 'homestay', 'Hotel', 'hotel'] },
+        listingType: { $in: ['Stay', 'stay', 'Homestay', 'homestay', 'Hotel', 'hotel', 'Experience', 'PahadiHut', 'Camp'] },
         status: { $in: ['ACTIVE', 'VERIFIED'] },
+        isActive: { $ne: false },
         ...(district ? { district: new RegExp(district, 'i') } : {})
-      }).limit(4).lean();
+      }).limit(6).lean();
 
       const normalizedPartnerStays = partnerStays.map((pl) => ({
         _id: pl._id,
         name: pl.title,
         slug: pl.slug,
-        category: pl.category || 'Homestay',
+        category: pl.category || 'Pahadi Stay',
         city: pl.city,
         district: pl.district,
         address: pl.address,
-        rating: 4.9,
+        rating: null,
         price: { amount: pl.pricing?.amount || 1500 },
         pricePerNight: pl.pricing?.amount || 1500,
+        isFixedPrice: pl.pricingDetails?.isFixedPrice !== false,
         images: pl.images || [],
         image: pl.images?.[0]?.url || (typeof pl.images?.[0] === 'string' ? pl.images[0] : null) || null,
         location: pl.location,
@@ -257,7 +285,7 @@ export const getDestinationExplore = async (req, res) => {
       if (priceAmount) {
         const isGovt = (s.name && (s.name.includes('KMVN') || s.name.includes('GMVN'))) || 
                        (s.category && s.category.includes('Government'));
-        priceProvenance = isGovt ? 'VERIFIED' : (s.owner ? 'PARTNER_CLAIMED' : 'VERIFIED');
+        priceProvenance = isGovt ? 'VERIFIED' : (s.isPartnerListing ? (s.price?.provenance || 'PARTNER_CLAIMED') : (s.owner ? 'PARTNER_CLAIMED' : 'VERIFIED'));
       }
 
       return {
@@ -271,14 +299,20 @@ export const getDestinationExplore = async (req, res) => {
         rating: s.rating,
         price: priceAmount,
         priceProvenance,
+        isPartnerListing: Boolean(s.isPartnerListing),
+        isFixedPrice: Boolean(s.isFixedPrice ?? s.isPartnerListing),
         image: s.images?.[0]?.url || (typeof s.image === 'string' ? s.image : s.image?.url) || null,
         distanceKm,
         itemType: 'stay',
         isBookable: true
       };
-    }).sort((a, b) => (a.distanceKm || 999) - (b.distanceKm || 999));
+    }).sort((a, b) => {
+      const partnerDiff = (b.isPartnerListing ? 1 : 0) - (a.isPartnerListing ? 1 : 0);
+      if (partnerDiff !== 0) return partnerDiff;
+      return (a.distanceKm || 999) - (b.distanceKm || 999);
+    });
 
-    // 5. Fetch Rentals (District / locality based + Partner Rentals)
+    // 5. Fetch Rentals (District / locality based + Partner Rentals PINNED FIRST)
     let rawRentals = [];
     if (district) {
       rawRentals = await Rental.find({ district: new RegExp(district, 'i') }).limit(6).lean();
@@ -287,6 +321,7 @@ export const getDestinationExplore = async (req, res) => {
       const partnerRentals = await PartnerListing.find({
         listingType: { $in: ['Rental', 'rental', 'Vehicle', 'vehicle', 'Bike', 'Car'] },
         status: { $in: ['ACTIVE', 'VERIFIED'] },
+        isActive: { $ne: false },
         ...(district ? { district: new RegExp(district, 'i') } : {})
       }).limit(4).lean();
 
@@ -299,6 +334,7 @@ export const getDestinationExplore = async (req, res) => {
         district: pl.district,
         vehicles: [{ name: pl.title, type: pl.category || 'Vehicle', pricePerDay: pl.pricing?.amount || 1200 }],
         price: { amount: pl.pricing?.amount || 1200 },
+        isFixedPrice: pl.pricingDetails?.isFixedPrice !== false,
         images: pl.images || [],
         image: pl.images?.[0]?.url || (typeof pl.images?.[0] === 'string' ? pl.images[0] : null) || null,
         isPartnerListing: true
@@ -324,11 +360,13 @@ export const getDestinationExplore = async (req, res) => {
         district: r.district,
         price: Number.isFinite(lowestVehiclePrice) ? lowestVehiclePrice : (r.price?.amount || null),
         priceProvenance: Number.isFinite(lowestVehiclePrice) ? 'PARTNER_CLAIMED' : 'PRICE NOT VERIFIED',
+        isPartnerListing: Boolean(r.isPartnerListing),
+        isFixedPrice: Boolean(r.isFixedPrice ?? r.isPartnerListing),
         image: r.images?.[0]?.url || r.vehicles?.[0]?.image?.url || (typeof r.image === 'string' ? r.image : r.image?.url) || null,
         itemType: 'rental',
         isBookable: true
       };
-    });
+    }).sort((a, b) => (b.isPartnerListing ? 1 : 0) - (a.isPartnerListing ? 1 : 0));
 
     // 6. Fetch Guides (District based with verified govt status)
     let rawGuides = [];
@@ -505,6 +543,57 @@ export const getDestinationExplore = async (req, res) => {
       }
     }
 
+    // 9. Zero-Token Smart Trip Brief (Season + Fixed-Price Stays + Nearby Food Pricing + Rentals + Google Maps Reviews)
+    let rawFoodPlaces = [];
+    if (hasValidCoords) {
+      try {
+        rawFoodPlaces = await googlePlacesService.getNearbyPlaces({
+          lat: destCoords[0],
+          lng: destCoords[1],
+          type: 'food',
+          radius: 15000
+        });
+      } catch (_) {}
+    }
+
+    const eateries = (Array.isArray(rawFoodPlaces) ? rawFoodPlaces : []).slice(0, 4).map((fp) => ({
+      placeId: fp.place_id,
+      name: fp.name,
+      vicinity: fp.vicinity,
+      rating: fp.rating || null,
+      reviewsCount: fp.user_ratings_total || null,
+      distanceKm: fp.distance_approx_km ?? (
+        hasValidCoords && fp.location?.lat && fp.location?.lng
+          ? calculateDistanceKm(destCoords[0], destCoords[1], fp.location.lat, fp.location.lng)
+          : null
+      ),
+      estimatedMealRange: estimateMealRange(fp),
+      priceProvenance: 'ESTIMATED',
+      mapsUrl: fp.location?.lat && fp.location?.lng
+        ? `https://www.google.com/maps/search/?api=1&query=${fp.location.lat},${fp.location.lng}`
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${fp.name} ${district || 'Uttarakhand'}`)}`
+    }));
+
+    const altMeters = Number(destination.altitude) || null;
+    const bestSeason = formatBestSeasonLabel(destination.bestTimeToVisit);
+    const smartBrief = {
+      tokenCost: 0,
+      bestSeason,
+      seasonNote: altMeters && altMeters > 3000
+        ? `High-altitude zone (${altMeters}m): avoid peak monsoon landslides; allow 1 acclimatization day.`
+        : `Best trail visibility & road access during ${bestSeason}.`,
+      fixedPriceStays: stays.slice(0, 3),
+      eateries,
+      originRentals: rentals.slice(0, 3),
+      googleReviews: {
+        rating: destination.rating || null,
+        reviewsCount: destination.reviewCount || destination.totalReviews || null,
+        mapsSearchUrl: hasValidCoords
+          ? `https://www.google.com/maps/search/?api=1&query=${destCoords[0]},${destCoords[1]}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${destination.name} Uttarakhand reviews`)}`
+      }
+    };
+
     const responsePayload = {
       success: true,
       destination: {
@@ -522,12 +611,14 @@ export const getDestinationExplore = async (req, res) => {
         gallery: destination.gallery || [],
         bestTimeToVisit: destination.bestTimeToVisit
       },
+      smartBrief,
       availableCategories,
       placesToVisit,
       activities,
       stays,
       rentals,
       guides,
+      eateries,
       activeInterest: requestedInterest || null,
       matchingResults,
       emptyStateMessage

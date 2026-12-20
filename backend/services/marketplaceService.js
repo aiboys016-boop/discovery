@@ -60,9 +60,9 @@ export async function getPublicStays(filters = {}) {
   // 1. Fetch official KMVN & Heritage stays from MongoDB
   const dbStays = await Stay.find(query).lean();
 
-  // 2. Fetch ACTIVE partner stay listings
+  // 2. Fetch ACTIVE partner stay, hut, camp & cultural listings
   const partnerQuery = {
-    listingType: { $in: ['Stay', 'stay', 'Homestay', 'homestay', 'Hotel', 'hotel'] },
+    listingType: { $in: ['Stay', 'stay', 'Homestay', 'homestay', 'Hotel', 'hotel', 'Experience', 'PahadiHut', 'Camp'] },
     status: 'ACTIVE',
     isActive: { $ne: false }
   };
@@ -78,6 +78,7 @@ export async function getPublicStays(filters = {}) {
     const primaryImg = resolveListingImage(pl.images, pl.title, pl.category || 'Homestay', 'Stay');
     const priceAmount = (pl.pricing && typeof pl.pricing.amount === 'number') ? pl.pricing.amount : null;
     const priceProvenance = pl.pricing?.provenance || (priceAmount ? 'PARTNER_CLAIMED' : 'UNKNOWN');
+    const isFixedPrice = pl.pricingDetails?.isFixedPrice !== false;
 
     return {
       _id: pl._id,
@@ -92,13 +93,16 @@ export async function getPublicStays(filters = {}) {
       displayLocation: pl.city ? `${pl.city}, ${pl.district}` : pl.district,
       location: pl.location || (pl.city ? `${pl.city}, ${pl.district}` : pl.district),
       address: pl.address || null,
+      description: pl.description || null,
       price: {
         amount: priceAmount,
         currency: pl.pricing?.currency || 'INR',
         unit: pl.pricing?.unit || 'night',
         provenance: priceProvenance,
+        isFixedPrice,
         lastVerifiedAt: pl.pricing?.lastVerifiedAt || null
       },
+      isFixedPrice,
       pricePerNight: priceAmount,
       priceDisplay: priceAmount ? `₹${priceAmount.toLocaleString('en-IN')}` : 'Price not verified',
       amenities: Array.isArray(pl.amenities) ? pl.amenities : [],
@@ -217,8 +221,10 @@ export async function getPublicRentals(filters = {}) {
         amount: priceAmount,
         currency: pl.pricing?.currency || 'INR',
         unit: pl.pricing?.unit || 'day',
+        isFixedPrice: pl.pricingDetails?.isFixedPrice !== false,
         provenance: pl.pricing?.provenance || (priceAmount ? 'PARTNER_CLAIMED' : 'UNKNOWN')
       },
+      isFixedPrice: pl.pricingDetails?.isFixedPrice !== false,
       pricePerDay: priceAmount,
       priceDisplay: priceAmount ? `₹${priceAmount.toLocaleString('en-IN')}/day` : 'Price not verified',
       specifications: pl.specifications || {},

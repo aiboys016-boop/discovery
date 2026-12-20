@@ -4,38 +4,15 @@ import Navbar from '../components/Navbar';
 import { 
   ShieldCheck, 
   Lock, 
-  KeyRound, 
   CheckCircle2, 
   ArrowLeft, 
-  Car, 
-  Bed, 
   Calendar, 
   MapPin, 
   Users, 
   Clock, 
-  CreditCard, 
-  Smartphone, 
-  Building2, 
-  Check, 
-  ChevronRight, 
-  Sparkles, 
+  Check,
   AlertTriangle,
-  HelpCircle,
-  QrCode,
-  Tag,
-  Flame,
-  Utensils,
-  Compass,
-  Phone,
-  Mail,
-  User,
-  Share2,
-  Download,
-  Info,
-  ExternalLink,
-  Shield,
-  Zap,
-  CheckCircle
+  Shield
 } from 'lucide-react';
 import { getStayById, getStays } from '../api/stayApi';
 import { getRentalById, getRentals } from '../api/rentalApi';
@@ -76,9 +53,27 @@ export default function CheckoutPage() {
   const [email, setEmail] = useState(currentUser?.email || '');
   const [paymentMethod, setPaymentMethod] = useState('cash'); // 'cash' | 'upi' | 'card' | 'netbanking'
   const [upiApp, setUpiApp] = useState('gpay'); // 'gpay' | 'phonepe' | 'paytm' | 'qr'
+  const bookingStorageKey = `checkout_confirmed_${type || 'stay'}_${id || 'trip'}`;
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const [confirmedBooking, setConfirmedBooking] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(bookingStorageKey);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [specialNotes, setSpecialNotes] = useState('');
+
+  useEffect(() => {
+    try {
+      if (confirmedBooking) {
+        sessionStorage.setItem(bookingStorageKey, JSON.stringify(confirmedBooking));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [confirmedBooking, bookingStorageKey]);
 
   // Experience Addons
   const [addons, setAddons] = useState({
@@ -151,8 +146,15 @@ export default function CheckoutPage() {
           } else if (type === 'rental' || type === 'rentals') {
             setItemType('rental');
             const res = await getRentalById(id).catch(() => null);
-            if (res && isMounted) {
-              setItem(res.data || res);
+            const rawRental = res?.data || res;
+            if (rawRental && isMounted) {
+              const firstVehicle = Array.isArray(rawRental.vehicles) && rawRental.vehicles.length > 0 ? rawRental.vehicles[0] : null;
+              setItem({
+                ...rawRental,
+                ...(firstVehicle || {}),
+                name: firstVehicle?.name || rawRental.name || rawRental.businessName,
+                pricePerDay: firstVehicle?.pricePerDay || rawRental.pricePerDay || rawRental.price?.amount || 1200,
+              });
             } else {
               const list = await getRentals();
               const found = (list?.data || []).find(r => r._id === id || r.slug === id || r.id === id);
@@ -441,12 +443,12 @@ export default function CheckoutPage() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 border border-stone-200/90 hover:border-emerald-500/50 text-stone-700 hover:text-emerald-900 transition-all shadow-2xs group cursor-pointer"
             >
               <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5 text-stone-500 group-hover:text-emerald-700" />
-              <span>Back to Explorer</span>
+              <span>Back</span>
             </button>
             <span className="text-stone-300">/</span>
             <span className="text-emerald-950 font-bold bg-emerald-100/70 border border-emerald-300/60 px-3 py-1 rounded-full text-[11px] flex items-center gap-1.5">
               <ShieldCheck size={12} className="text-emerald-700" />
-              <span>Bank-Grade Escrow Vault</span>
+              <span>Secure Checkout</span>
             </span>
           </div>
 
@@ -462,10 +464,9 @@ export default function CheckoutPage() {
 
         {/* Hero Title & Subheader */}
         <div className="mb-8">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-900/10 border border-emerald-800/20 text-emerald-950 text-xs font-black uppercase tracking-wider mb-2.5 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.7)]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-900/10 border border-emerald-800/20 text-emerald-950 text-xs font-bold mb-2.5">
             <Shield size={13} className="text-emerald-800" />
-            <span>100% On-Site Handshake Protection</span>
+            <span>Booking Summary</span>
           </div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-950 tracking-tight leading-tight">
             Review & Lock Your Mountain Booking
@@ -547,24 +548,24 @@ export default function CheckoutPage() {
 
                 <div className="flex-grow min-w-0 w-full">
                   <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 border border-emerald-300/70 shadow-2xs flex items-center gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-950 border border-emerald-300/70 flex items-center gap-1">
                       <CheckCircle2 size={11} className="text-emerald-700" />
-                      3-Layer Verified
+                      Verified Partner
                     </span>
                     <span className="text-xs text-stone-500 font-medium">
-                      {itemType === 'rental' ? 'Mountain Fleet Vehicle' : 'Verified Himalayan Homestay'}
+                      {itemType === 'rental' ? 'Vehicle Rental' : 'Mountain Stay'}
                     </span>
                   </div>
 
                   <h2 className="text-xl sm:text-2xl font-black text-stone-900 leading-snug tracking-tight">
-                    {item?.name || item?.title || 'Himalayan Eco Glamping & Orchard Retreat'}
+                    {item?.name || item?.title || 'Booking Details'}
                   </h2>
 
                   <p className="text-xs text-stone-600 flex items-center gap-1.5 mt-1">
                     <MapPin size={13} className="text-emerald-700 shrink-0" />
                     <span className="font-semibold">{item?.city ? `${item.city}, ${item.district || 'Uttarakhand'}` : (item?.district || 'Uttarakhand')}</span>
                     <span className="text-stone-300">•</span>
-                    <span className="text-stone-500">Hosted by {item?.hostName || 'Virendra Rawat (Local Partner)'}</span>
+                    <span className="text-stone-500">Hosted by {item?.hostName || 'Local Partner'}</span>
                   </p>
 
                   <div className="mt-4 flex items-center gap-3 text-xs font-semibold text-stone-700 flex-wrap">
@@ -572,7 +573,7 @@ export default function CheckoutPage() {
                       ₹{baseRate?.toLocaleString('en-IN')} <span className="text-[11px] font-normal text-stone-500">/ {itemType === 'rental' ? 'day' : 'night'}</span>
                     </span>
                     <span className="text-emerald-900 bg-emerald-50 border border-emerald-200/90 px-3 py-1.5 rounded-xl flex items-center gap-1.5 font-bold text-xs">
-                      <Check size={13} className="text-emerald-700" /> Zero Advance Risk
+                      <Check size={13} className="text-emerald-700" /> Pay on Arrival Available
                     </span>
                   </div>
                 </div>
@@ -609,43 +610,72 @@ export default function CheckoutPage() {
                 <div className="bg-stone-50/90 hover:bg-stone-100/80 p-3.5 rounded-2xl border border-stone-200/90 transition-all">
                   <label className="text-[10.5px] font-bold text-stone-500 uppercase tracking-wider block mb-1.5 flex items-center gap-1.5">
                     <Users size={13} className="text-emerald-700" />
-                    <span>{itemType === 'rental' ? 'Riders / Pax' : 'Guests'}</span>
+                    <span>{itemType === 'rental' ? 'Passengers' : 'Guests'}</span>
                   </label>
                   <select 
                     value={guests}
                     onChange={(e) => setGuests(Number(e.target.value))}
                     className="w-full text-xs font-bold bg-transparent text-stone-900 focus:outline-none cursor-pointer"
                   >
-                    <option value={1}>1 Solo Explorer</option>
-                    <option value={2}>2 Travelers (Duo / Couple)</option>
-                    <option value={3}>3 Travelers (Small Group)</option>
-                    <option value={4}>4 Travelers (Family)</option>
-                    <option value={6}>6+ Travelers (Group)</option>
+                    {itemType === 'rental' ? (
+                      <>
+                        <option value={1}>1 Passenger</option>
+                        <option value={2}>2 Passengers</option>
+                        <option value={4}>3–4 Passengers</option>
+                        <option value={6}>5–7 Passengers</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value={1}>1 Guest</option>
+                        <option value={2}>2 Guests</option>
+                        <option value={3}>3 Guests</option>
+                        <option value={4}>4 Guests</option>
+                        <option value={6}>6+ Guests</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>
 
-              {/* Free Included Perks */}
+              {/* Included Perks */}
               <div className="mt-4 pt-3 flex items-center gap-2 flex-wrap text-[11px] text-stone-600 font-medium">
-                <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60 flex items-center gap-1">
-                  ☕ Himalayan Kahwa Welcome
-                </span>
-                <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60 flex items-center gap-1">
-                  📶 High-Speed WiFi
-                </span>
-                <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60 flex items-center gap-1">
-                  🚗 Free Mountain Parking
-                </span>
+                {itemType === 'rental' ? (
+                  <>
+                    <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                      Valid DL &amp; Aadhaar Check
+                    </span>
+                    <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                      Hub Pickup Inspection
+                    </span>
+                    <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                      24×7 Breakdown Support
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                      Welcome Drink Included
+                    </span>
+                    <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                      Free WiFi Access
+                    </span>
+                    <span className="bg-emerald-50 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                      Parking Included
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
-            {/* 2. Authentic Himalayan Add-ons */}
-            <CheckoutAddonsCard
-              addons={addons}
-              setAddons={setAddons}
-              guests={guests}
-              daysCount={daysCount}
-            />
+            {/* 2. Stay Add-ons (Hidden for Vehicle Rentals) */}
+            {itemType !== 'rental' && (
+              <CheckoutAddonsCard
+                addons={addons}
+                setAddons={setAddons}
+                guests={guests}
+                daysCount={daysCount}
+              />
+            )}
 
             {/* 3. Traveler Contact Information */}
             <CheckoutTravelerForm
