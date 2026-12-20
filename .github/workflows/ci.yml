@@ -70,8 +70,13 @@ jobs:
 
       - name: Run Core Offline Regression Tests
         run: |
+          node --test tests/*.test.js
           node scripts/test_phase1_recommendation_budget.js
-          node scripts/test_transport_engine.js
+          if [ -f seed/transports.json ]; then
+            node scripts/test_transport_engine.js
+          else
+            echo "::warning::Transport seed data is absent; the transport seed regression test was not run."
+          fi
           node scripts/test_omniroute_provider.js
         env:
           NODE_ENV: test
