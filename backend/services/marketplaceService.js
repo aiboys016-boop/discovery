@@ -132,8 +132,8 @@ export async function getPublicStays(filters = {}) {
       slug: s.slug,
       name: s.name,
       title: s.name,
-      category: s.category || 'Government Tourist Rest House',
-      type: s.category || 'Government Tourist Rest House',
+      category: s.category || 'Stay',
+      type: s.category || 'Stay',
       district: s.district,
       city: s.city || s.district,
       displayLocation: s.city ? `${s.city}, ${s.district}` : s.district,
@@ -146,7 +146,7 @@ export async function getPublicStays(filters = {}) {
         amount: priceAmount,
         currency: s.price?.currency || 'INR',
         unit: 'night',
-        provenance: priceAmount ? 'VERIFIED' : 'UNKNOWN',
+        provenance: 'UNKNOWN',
         lastVerifiedAt: s.priceLastChecked || null
       },
       pricePerNight: priceAmount,
@@ -159,8 +159,8 @@ export async function getPublicStays(filters = {}) {
       isPartnerListing: false,
       rating: s.rating || null,
       reviewsCount: s.reviewCount || 0,
-      verificationStatus: 'VERIFIED',
-      isVerified: true
+      verificationStatus: 'UNKNOWN',
+      isVerified: false
     };
   });
 
@@ -207,7 +207,7 @@ export async function getPublicRentals(filters = {}) {
       title: pl.title,
       businessName: pl.partner?.businessName || pl.title,
       category: pl.category || 'Vehicle Rental',
-      type: pl.specifications?.transmission || pl.category || 'Motorcycle',
+      type: pl.category || 'Vehicle Rental',
       district: pl.district,
       city: pl.city || pl.district,
       displayLocation: pl.city ? `${pl.city}, ${pl.district}` : pl.district,
@@ -219,8 +219,8 @@ export async function getPublicRentals(filters = {}) {
         unit: pl.pricing?.unit || 'day',
         provenance: pl.pricing?.provenance || (priceAmount ? 'PARTNER_CLAIMED' : 'UNKNOWN')
       },
-      pricePerDay: priceAmount,
-      priceDisplay: priceAmount ? `₹${priceAmount.toLocaleString('en-IN')}/day` : 'Price not verified',
+      pricePerDay: pl.pricing?.unit === 'day' ? priceAmount : null,
+      priceDisplay: priceAmount != null ? `₹${priceAmount.toLocaleString('en-IN')} / ${pl.pricing?.unit || 'unit'}` : 'Price on request',
       specifications: pl.specifications || {},
       images: [primaryImg, ...(Array.isArray(pl.images) ? pl.images.slice(1) : [])],
       image: primaryImg.url,
@@ -228,7 +228,7 @@ export async function getPublicRentals(filters = {}) {
       vehicles: [{
         name: pl.title,
         type: pl.category || 'Vehicle',
-        pricePerDay: priceAmount,
+        pricePerDay: pl.pricing?.unit === 'day' ? priceAmount : null,
         image: primaryImg
       }],
       isPartnerListing: true,
@@ -270,7 +270,7 @@ export async function getPublicRentals(filters = {}) {
         amount: minRate,
         currency: r.currency || 'INR',
         unit: 'day',
-        provenance: minRate ? 'VERIFIED' : 'UNKNOWN'
+        provenance: 'UNKNOWN'
       },
       pricePerDay: minRate,
       priceDisplay: minRate ? `Starts ₹${minRate.toLocaleString('en-IN')}/day` : 'Price not verified',
@@ -281,8 +281,8 @@ export async function getPublicRentals(filters = {}) {
       isPartnerListing: false,
       rating: r.rating || null,
       reviewsCount: r.reviewCount || 0,
-      verificationStatus: 'VERIFIED',
-      isVerified: true
+      verificationStatus: 'UNKNOWN',
+      isVerified: false
     };
   });
 
@@ -325,10 +325,10 @@ export async function getPublicGuides(filters = {}) {
       bio: pg.description || null,
       location: pg.city ? `${pg.city}, ${pg.district}` : pg.district,
       districts: [pg.district],
-      specialties: pg.amenities || ['Mountain Trekking', 'Local Culture'],
+      specialties: Array.isArray(pg.amenities) ? pg.amenities : [],
       speciality: pg.amenities?.[0] || 'Mountain Guide',
-      languages: ['Hindi', 'English', 'Garhwali'],
-      experience: pg.specifications?.year ? `${new Date().getFullYear() - pg.specifications.year} years` : 'Verified Experience',
+      languages: [],
+      experience: null,
       phone: pg.partner?.phone || null,
       email: pg.partner?.email || null,
       profileImage: primaryImg.url,
@@ -339,16 +339,16 @@ export async function getPublicGuides(filters = {}) {
         unit: pg.pricing?.unit || 'day',
         provenance: pg.pricing?.provenance || (priceAmount ? 'PARTNER_CLAIMED' : 'UNKNOWN')
       },
-      pricePerDay: priceAmount,
-      priceDisplay: priceAmount ? `₹${priceAmount.toLocaleString('en-IN')}/day` : 'Price not verified',
+      pricePerDay: pg.pricing?.unit === 'day' ? priceAmount : null,
+      priceDisplay: priceAmount != null ? `₹${priceAmount.toLocaleString('en-IN')} / ${pg.pricing?.unit || 'unit'}` : 'Price on request',
       isPartnerListing: true,
       partnerListingId: pg._id,
       rating: null,
       reviewCount: 0,
       totalReviews: 0,
-      verifiedByGovt: true,
-      verificationStatus: 'verified',
-      isVerified: true
+      verifiedByGovt: false,
+      verificationStatus: pg.status,
+      isVerified: pg.status === 'ACTIVE'
     };
   });
 
@@ -370,18 +370,18 @@ export async function getPublicGuides(filters = {}) {
       districts: Array.isArray(g.districts) ? g.districts : [],
       specialties: Array.isArray(g.specialties) ? g.specialties : [],
       speciality: g.speciality || (Array.isArray(g.specialties) && g.specialties[0]) || 'Tour Guide',
-      languages: Array.isArray(g.languages) ? g.languages : ['Hindi', 'Garhwali'],
-      experience: g.experience || 'Experienced',
+      languages: Array.isArray(g.languages) ? g.languages : [],
+      experience: g.experience || null,
       phone: g.phone || null,
       profileUrl: g.profileUrl || null,
-      sourceName: g.sourceName || 'Uttarakhand Tourism Development Board',
+      sourceName: g.sourceName || null,
       profileImage: profileImg,
       image: profileImg,
       price: {
         amount: priceAmount,
         currency: 'INR',
         unit: 'day',
-        provenance: priceAmount ? 'VERIFIED' : 'UNKNOWN'
+        provenance: 'UNKNOWN'
       },
       pricePerDay: priceAmount,
       priceDisplay: priceAmount ? `₹${priceAmount.toLocaleString('en-IN')}/day` : 'Price not verified',
@@ -389,9 +389,9 @@ export async function getPublicGuides(filters = {}) {
       rating: g.rating || null,
       reviewCount: g.reviewCount || 0,
       totalReviews: g.totalReviews || 0,
-      verifiedByGovt: g.verifiedByGovt !== false,
-      verificationStatus: g.verificationStatus || 'verified',
-      isVerified: true
+      verifiedByGovt: false,
+      verificationStatus: 'UNKNOWN',
+      isVerified: false
     };
   });
 

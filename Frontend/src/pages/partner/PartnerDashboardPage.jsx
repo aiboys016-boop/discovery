@@ -193,7 +193,8 @@ const PartnerDashboardPage = () => {
         const res = await updateListing(editingListing._id, payload);
         if (res.success) {
           if (payload.submitForVerification) {
-            await submitListingForVerification(editingListing._id);
+            const submitted = await submitListingForVerification(editingListing._id);
+            if (!submitted?.success) { alert(submitted?.message || 'Changes saved, but submission failed. Please try submitting again.'); await loadPartnerData(true); return; }
           }
           await loadPartnerData(true);
           setEditingListing(null);
@@ -204,9 +205,12 @@ const PartnerDashboardPage = () => {
       } else {
         const res = await createListingDraft(payload);
         if (res.success) {
-          const newId = res.listing?._id || res.data?._id;
-          if (payload.submitForVerification && newId) {
-            await submitListingForVerification(newId);
+          const created = res.listing || res.data;
+          const newId = created?._id;
+          if (payload.submitForVerification && created?.status !== 'PENDING_VERIFICATION') {
+            if (!newId) { alert('Draft saved, but submission could not be confirmed. Check your listings.'); await loadPartnerData(true); return; }
+            const submitted = await submitListingForVerification(newId);
+            if (!submitted?.success) { alert(submitted?.message || 'Draft saved, but submission failed. Please try submitting again.'); await loadPartnerData(true); return; }
           }
           await loadPartnerData(true);
           setEditingListing(null);
@@ -512,6 +516,7 @@ const PartnerDashboardPage = () => {
 
         {/* Tab Content Container */}
         <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto pb-24 lg:pb-8">
+          {partnerProfile?.status === 'PENDING_APPROVAL' && <div role="status" className="mb-6 p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm"><strong>Partner profile pending review.</strong> You can prepare listings, but your profile must be approved and each listing reviewed separately before publication. Document uploads are currently unavailable.</div>}
           {/* Welcome / Onboarding Banner if partner has not registered a profile yet */}
           {!partnerProfile && (
             <div className="mb-6 p-6 rounded-3xl bg-gradient-to-r from-emerald-950 via-[#0f3d2e] to-stone-900 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -521,7 +526,7 @@ const PartnerDashboardPage = () => {
                 </span>
                 <h3 className="text-base font-black tracking-tight">Complete Your Partner Onboarding</h3>
                 <p className="text-xs text-emerald-100/80 mt-1 max-w-xl">
-                  Register your homestay, bike/car rental fleet, or guide business in 2 minutes to start listing on Discovery Uttarakhand and receiving verified bookings.
+                  Submit your business profile for review. Listings require separate approval; booking availability depends on the service.
                 </p>
               </div>
               <button

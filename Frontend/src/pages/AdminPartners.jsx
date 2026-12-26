@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, RefreshCw, AlertCircle, Building2, Mail, Phone } from 'lucide-react';
 import AdminLayout from '../components/admin/AdminLayout';
-import { getAllPartners } from '../api/adminApi';
+import { getAllPartners, approvePartnerProfile } from '../api/adminApi';
 import Thumbnail from '../components/admin/Thumbnail';
 import { formatDate } from '../utils/adminFormat';
 import StatusBadge from '../components/admin/StatusBadge';
@@ -11,6 +11,22 @@ export default function AdminPartners() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [notes, setNotes] = useState({});
+  const [approving, setApproving] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  const approve = async (partner) => {
+    const reason = (notes[partner._id] || '').trim();
+    if (reason.length < 5 || reason.length > 500) { setError('Enter a review note of 5–500 characters.'); return; }
+    setApproving(partner._id); setError(''); setNotice('');
+    try {
+      await approvePartnerProfile(partner._id, reason);
+      await load();
+      setNotice('Partner profile approved. Each listing still requires separate review.');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not approve partner. Please try again.');
+    } finally { setApproving(null); }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,8 +85,9 @@ export default function AdminPartners() {
         />
       </div>
 
+      {notice && <p role="status" className="mb-4 p-4 rounded-2xl bg-green-50 text-green-800 text-sm">{notice}</p>}
       {error && (
-        <div className="mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+        <div role="alert" className="mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
           <AlertCircle size={16} />
           <span>{error}</span>
         </div>
@@ -115,6 +132,12 @@ export default function AdminPartners() {
                   </p>
                 )}
               </div>
+              <p className="text-xs text-muted-text">Profile status: {partner.status || 'Unknown'} · Listing verification is separate.</p>
+              {partner.status === 'PENDING_APPROVAL' && <div className="border-t border-gray-100 pt-3 space-y-2">
+                <label className="block text-xs font-semibold" htmlFor={`review-${partner._id}`}>Review note</label>
+                <textarea id={`review-${partner._id}`} value={notes[partner._id] || ''} onChange={e => setNotes(prev => ({ ...prev, [partner._id]: e.target.value }))} maxLength={500} rows={2} className="w-full rounded-lg border border-border-light p-2 text-sm" placeholder="What did you check?" />
+                <button type="button" disabled={Boolean(approving)} onClick={() => approve(partner)} className="rounded-lg bg-forest-green text-white px-3 py-2 text-sm disabled:opacity-50">{approving === partner._id ? 'Approving…' : 'Approve partner profile'}</button>
+              </div>}
               <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-muted-text">
                 <span className="truncate">{partner.user?.name || partner.user?.email || '—'}</span>
                 <span>{formatDate(partner.createdAt)}</span>

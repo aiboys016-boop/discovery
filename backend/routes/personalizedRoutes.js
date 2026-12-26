@@ -9,6 +9,12 @@ import { getPersonalizedHome, getPersonalizedNearby } from '../controllers/perso
 
 const router = express.Router();
 
+// Prevent intermediaries and browsers from storing location-based responses.
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+});
+
 router.get('/home', getPersonalizedHome);
 router.get('/nearby', getPersonalizedNearby);
 

@@ -36,49 +36,49 @@ const sumValues = (obj) => Object.values(obj || {}).reduce((a, b) => a + Number(
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
-  const [bookings, setBookings] = useState([]);
-  const [partners, setPartners] = useState([]);
-  const [pendingListings, setPendingListings] = useState([]);
+  const [bookings, setBookings] = useState(null);
+  const [partners, setPartners] = useState(null);
+  const [pendingListings, setPendingListings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const load = async () => {
     setLoading(true);
     setError('');
-    try {
-      const [statsRes, bookingsRes, partnersRes, pendingRes] = await Promise.all([
-        getAdminStats(),
-        getAllBookings(),
-        getAllPartners(),
-        getPendingListingsAdmin(),
-      ]);
-      if (![statsRes, bookingsRes, partnersRes, pendingRes].every(result => result?.success)) throw new Error('Some dashboard data could not be loaded.');
-      if (statsRes?.success) setStats(statsRes.data);
-      if (bookingsRes?.success) setBookings(bookingsRes.data || []);
-      if (partnersRes?.success) setPartners(partnersRes.data || []);
-      if (pendingRes?.success) setPendingListings(pendingRes.data || []);
-    } catch (err) {
-      setStats(null); setBookings([]); setPartners([]); setPendingListings([]);
-      setError(err.response?.data?.message || 'Could not load dashboard data. Please retry.');
-    } finally {
-      setLoading(false);
-    }
+    const requests = [
+      { label: 'Statistics', run: getAdminStats, set: setStats, valid: (data) => data && typeof data === 'object' && !Array.isArray(data) },
+      { label: 'Bookings', run: getAllBookings, set: setBookings, valid: Array.isArray },
+      { label: 'Partners', run: getAllPartners, set: setPartners, valid: Array.isArray },
+      { label: 'Pending listings', run: getPendingListingsAdmin, set: setPendingListings, valid: Array.isArray },
+    ];
+    const results = await Promise.allSettled(requests.map(({ run }) => run()));
+    const failures = [];
+    results.forEach((result, index) => {
+      const request = requests[index];
+      if (result.status === 'fulfilled' && result.value?.success && request.valid(result.value.data)) {
+        request.set(result.value.data);
+      } else {
+        request.set(null);
+        const status = result.status === 'rejected' ? result.reason?.response?.status : null;
+        failures.push(`${request.label}${status ? ` (HTTP ${status})` : ''}`);
+      }
+    });
+    if (failures.length) setError(`Some dashboard data could not be loaded: ${failures.join(', ')}. Other available data is shown below.`);
+    setLoading(false);
   };
 
   useEffect(() => {
     load();
   }, []);
 
-  if (error && !loading) return <AdminLayout><div role="alert" className="rounded-2xl border border-rose-200 bg-white p-6"><h2 className="text-xl font-bold">Dashboard unavailable</h2><p className="mt-2 text-sm">{error}</p><button className="mt-4 rounded-lg bg-forest-green px-4 py-2 text-white" onClick={load}>Try again</button></div></AdminLayout>;
-
   const kpis = [
-    { label: 'Users', value: stats?.users ?? 0, to: '/admin/users' },
-    { label: 'Bookings', value: sumValues(stats?.bookingsByStatus), to: '/admin/bookings' },
-    { label: 'Pending listings', value: pendingListings.length, to: '/admin/verification', highlight: pendingListings.length > 0 },
-    { label: 'Partners', value: partners.length, to: '/admin/partners' },
+    { label: 'Users', value: stats?.users ?? 'Unavailable', to: '/admin/users' },
+    { label: 'Bookings', value: stats?.bookingsByStatus ? sumValues(stats.bookingsByStatus) : 'Unavailable', to: '/admin/bookings' },
+    { label: 'Pending listings', value: pendingListings?.length ?? 'Unavailable', to: '/admin/verification', highlight: (pendingListings?.length ?? 0) > 0 },
+    { label: 'Partners', value: partners?.length ?? 'Unavailable', to: '/admin/partners' },
   ];
 
-  const recentBookings = [...bookings]
+  const recentBookings = [...(bookings || [])]
     .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
     .slice(0, 5);
 
@@ -101,7 +101,7 @@ export default function AdminDashboard() {
       </div>
 
       {error && (
-        <div className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+        <div role="alert" className="mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
           <AlertCircle size={16} />
           <span>{error}</span>
         </div>
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
                   <span className="w-10 h-10 rounded-xl bg-beige text-forest-green flex items-center justify-center">
                     <Icon size={19} />
                   </span>
-                  <span className="text-2xl font-black text-text-dark">{loading ? '…' : stats?.[card.key] ?? 0}</span>
+                  <span className="text-2xl font-black text-text-dark">{loading ? '…' : stats?.[card.key] ?? 'Unavailable'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-sm text-text-dark">{card.label}</span>
@@ -164,7 +164,7 @@ export default function AdminDashboard() {
               <ShieldCheck size={18} />
               <span className="font-bold text-sm">Verification</span>
             </div>
-            <p className="text-2xl font-black text-text-dark">{loading ? '…' : pendingListings.length}</p>
+            <p className="text-2xl font-black text-text-dark">{loading ? '…' : pendingListings?.length ?? 'Unavailable'}</p>
             <p className="text-xs text-muted-text mt-1">Listings waiting for review</p>
           </Link>
 
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
               <CalendarCheck size={18} />
               <span className="font-bold text-sm">Bookings</span>
             </div>
-            <p className="text-2xl font-black text-text-dark">{loading ? '…' : sumValues(stats?.bookingsByStatus)}</p>
+            <p className="text-2xl font-black text-text-dark">{loading ? '…' : stats?.bookingsByStatus ? sumValues(stats.bookingsByStatus) : 'Unavailable'}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {Object.entries(stats?.bookingsByStatus || {}).map(([status, count]) => (
                 <span key={status} className="text-[11px] font-semibold text-muted-text">
@@ -188,7 +188,7 @@ export default function AdminDashboard() {
               <Star size={18} />
               <span className="font-bold text-sm">Reviews</span>
             </div>
-            <p className="text-2xl font-black text-text-dark">{loading ? '…' : sumValues(stats?.reviewsByStatus)}</p>
+            <p className="text-2xl font-black text-text-dark">{loading ? '…' : stats?.reviewsByStatus ? sumValues(stats.reviewsByStatus) : 'Unavailable'}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {Object.entries(stats?.reviewsByStatus || {}).map(([status, count]) => (
                 <span key={status} className="text-[11px] font-semibold text-muted-text">
@@ -203,7 +203,7 @@ export default function AdminDashboard() {
               <Building2 size={18} />
               <span className="font-bold text-sm">Partners</span>
             </div>
-            <p className="text-2xl font-black text-text-dark">{loading ? '…' : partners.length}</p>
+            <p className="text-2xl font-black text-text-dark">{loading ? '…' : partners?.length ?? 'Unavailable'}</p>
             <p className="text-xs text-muted-text mt-1">Registered businesses</p>
           </Link>
 
@@ -228,6 +228,8 @@ export default function AdminDashboard() {
         <div className="bg-white rounded-2xl border border-border-light overflow-hidden">
           {loading ? (
             <p className="p-6 text-sm text-muted-text">Loading…</p>
+          ) : bookings === null ? (
+            <p className="p-6 text-sm text-muted-text">Recent bookings are unavailable. Try refreshing.</p>
           ) : recentBookings.length === 0 ? (
             <p className="p-6 text-sm text-muted-text">No bookings yet.</p>
           ) : (

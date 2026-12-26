@@ -6,7 +6,6 @@ import {
   ShieldCheck, 
   AlertTriangle, 
   XCircle, 
-  QrCode, 
   ChevronLeft, 
   CheckCircle2, 
   Printer,
@@ -39,10 +38,15 @@ export default function VerificationProofPage() {
         if (res.data?.success) {
           setData(res.data.data);
         } else {
-          setError(res.data?.message || 'Verification proof could not be retrieved.');
+          setError({ title: 'Verification unavailable', message: 'The record could not be checked right now. Please try again later.' });
         }
       } catch (err) {
-        if (active) setError(err.response?.data?.message || 'Unable to connect to verification service.');
+        if (active) {
+          const status = err.response?.status;
+          setError(status === 404 || status === 400
+            ? { title: 'Verification record not found', message: 'Check the record link or identifier and try again.' }
+            : { title: 'Verification unavailable', message: 'The verification service could not be reached. Please try again later.' });
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -93,8 +97,8 @@ export default function VerificationProofPage() {
         {loading && (
           <div className="bg-white rounded-3xl p-12 border border-border-light shadow-sm text-center">
             <div className="w-12 h-12 border-4 border-forest-green border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <h2 className="font-bold text-text-dark text-lg">Inspecting Blockchain Integrity Record...</h2>
-            <p className="text-xs text-muted-text mt-1">Querying smart contract verification state & block headers.</p>
+            <h2 className="font-bold text-text-dark text-lg">Checking verification record…</h2>
+            <p className="text-xs text-muted-text mt-1">Contacting the verification service.</p>
           </div>
         )}
 
@@ -102,8 +106,8 @@ export default function VerificationProofPage() {
         {!loading && error && (
           <div className="bg-white rounded-3xl p-8 border border-red-200 shadow-sm text-center">
             <XCircle size={40} className="text-red-600 mx-auto mb-3" />
-            <h2 className="font-bold text-text-dark text-lg">Verification Record Not Found</h2>
-            <p className="text-xs text-muted-text mt-1 max-w-md mx-auto">{error}</p>
+            <h2 className="font-bold text-text-dark text-lg">{error.title}</h2>
+            <p className="text-xs text-muted-text mt-1 max-w-md mx-auto">{error.message}</p>
           </div>
         )}
 
@@ -121,10 +125,10 @@ export default function VerificationProofPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <span className="text-[10px] font-black uppercase tracking-widest text-forest-green bg-forest-green/10 px-2.5 py-0.5 rounded-full">
-                      Blockchain Integrity Proof
+                      Verification record
                     </span>
                     <span className="text-[11px] font-semibold text-muted-text">
-                      Discovery Uttarakhand Verified Listing
+                      {isVerified ? 'Verified record' : 'Verification status below'}
                     </span>
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-black text-text-dark font-display leading-tight">
@@ -177,7 +181,7 @@ export default function VerificationProofPage() {
               {/* Grid: Verification Properties */}
               <div>
                 <h3 className="text-xs font-black text-text-dark uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                  <Layers size={14} className="text-forest-green" /> Verified Entity Details
+                  <Layers size={14} className="text-forest-green" /> Record details
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -188,7 +192,7 @@ export default function VerificationProofPage() {
 
                   {data.pricing && (
                     <div className="bg-[#faf9f6] p-3.5 rounded-2xl border border-border-light/60">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-text block">Verified Tariff</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-text block">Listed price</span>
                       <span className="font-bold text-xs text-forest-green mt-0.5 block">
                         ₹{data.pricing.amount} / {data.pricing.unit}
                       </span>
@@ -197,9 +201,9 @@ export default function VerificationProofPage() {
 
                   {data.capacity && data.capacity.maxGuests && (
                     <div className="bg-[#faf9f6] p-3.5 rounded-2xl border border-border-light/60">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-text block">Authorized Capacity</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-text block">Listed capacity</span>
                       <span className="font-bold text-xs text-text-dark mt-0.5 block">
-                        {data.capacity.maxGuests} Guests ({data.capacity.bedrooms || 1} Bed, {data.capacity.bathrooms || 1} Bath)
+                        {data.capacity.maxGuests} guests{data.capacity.bedrooms != null ? ` · ${data.capacity.bedrooms} bedrooms` : ''}{data.capacity.bathrooms != null ? ` · ${data.capacity.bathrooms} bathrooms` : ''}
                       </span>
                     </div>
                   )}
@@ -280,25 +284,16 @@ export default function VerificationProofPage() {
                 </div>
               </div>
 
-              {/* Dynamic QR Section for Property Display */}
+              {/* Link to the current record; QR generation requires a verified public frontend URL. */}
               {!isVehicle && data.listingId && (
-                <div className="pt-4 border-t border-border-light flex flex-col sm:flex-row items-center justify-between gap-6">
-                  <div>
-                    <h3 className="text-xs font-black text-text-dark uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                      <QrCode size={14} className="text-forest-green" /> Tourist Verification QR
-                    </h3>
-                    <p className="text-xs text-muted-text max-w-md leading-relaxed">
-                      Scan this QR code with any smartphone camera to independently verify this listing on the Discovery Uttarakhand blockchain registry. Zero cryptocurrency wallet required.
-                    </p>
-                  </div>
-
-                  <div className="w-28 h-28 bg-[#faf9f6] rounded-2xl border border-border-light p-2 flex items-center justify-center flex-shrink-0">
-                    <img 
-                      src={`${API_BASE}/verification/qr/listing/${data.listingId}`}
-                      alt="Verification QR"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
+                <div className="pt-4 border-t border-border-light">
+                  <h3 className="text-xs font-black text-text-dark uppercase tracking-wider mb-1">Record link</h3>
+                  <p className="text-xs text-muted-text max-w-md leading-relaxed">
+                    Share this page to let others check the latest status. The record does not guarantee availability or price.
+                  </p>
+                  <Link className="inline-block mt-2 text-xs font-bold text-forest-green underline break-all" to={`/verify/listing/${encodeURIComponent(data.listingId)}`}>
+                    {`/verify/listing/${data.listingId}`}
+                  </Link>
                 </div>
               )}
             </div>

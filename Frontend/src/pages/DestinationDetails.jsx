@@ -171,7 +171,7 @@ export default function DestinationDetails() {
           <div><p className="destination-kicker">PLAN THE ESSENTIALS</p><h2>Your visit, <em>at a glance.</em></h2><p>Explore your options and confirm details before travelling.</p></div>
           <div className="destination-brief-links">
             <a href="#stays"><span>01 / STAY</span><strong>Explore related stays <ArrowUpRight size={16} /></strong><small>Check location and availability</small></a>
-            <Link to="/rentals"><span>02 / GET AROUND</span><strong>Browse rentals <ArrowUpRight size={16} /></strong><small>Check pickup locations and rates</small></Link>
+            <Link to={`/rentals?${new URLSearchParams({ city: destination.name })}`}><span>02 / GET AROUND</span><strong>Find rentals in {destination.name} <ArrowUpRight size={16} /></strong><small>Search listings by place name</small></Link>
             <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${destination.name}, Uttarakhand`)}`} target="_blank" rel="noopener noreferrer"><span>03 / FIND YOUR WAY</span><strong>Open Google Maps <ArrowUpRight size={16} /></strong><small>Opens an external map search</small></a>
           </div>
         </section>

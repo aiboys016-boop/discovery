@@ -1,16 +1,14 @@
 /**
  * Discovery Uttarakhand — Personalized Location-Based Discovery Controller
  * Serves real MongoDB records based on authenticated user's location or guest device location.
- * Implements strict per-user/location cache isolation. Zero fake records.
+ * Personalized responses bypass shared caches pending a complete privacy review.
  */
 
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { resolveLocation, findNearbyEntities } from '../services/locationService.js';
-import { cacheGet, cacheSet, cacheDel } from '../config/redis.js';
-
-// Cache TTL: 600 seconds (10 minutes)
-const PERSONALIZED_CACHE_TTL = 600;
+import { cacheDel } from '../config/redis.js';
+import { projectNearbyResults } from '../services/publicNearbyProjection.js';
 
 /**
  * Helper to resolve authenticated user from Bearer token if present
@@ -33,22 +31,6 @@ async function resolveOptionalUser(req) {
 }
 
 /**
- * Generate a cache key that strictly isolates personalized data per user or location.
- * Prevents user A's Nainital data from ever leaking to user B from Haldwani.
- */
-function buildPersonalizedCacheKey(userId, resolvedLocation) {
-  if (userId) {
-    return `pers_home:u_${userId}`;
-  }
-  const city = (resolvedLocation?.city || 'uk').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  const district = (resolvedLocation?.district || 'uk').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  const coordsPart = resolvedLocation?.coordinates 
-    ? `${Math.round(resolvedLocation.coordinates[0] * 100)}_${Math.round(resolvedLocation.coordinates[1] * 100)}` 
-    : 'nocoords';
-  return `pers_home:g_${city}_${district}_${coordsPart}`;
-}
-
-/**
  * Invalidate personalized cache for a user when location or preferences change
  */
 export async function invalidateUserPersonalizedCache(userId) {
@@ -68,7 +50,7 @@ export async function invalidateUserPersonalizedCache(userId) {
 export const getPersonalizedHome = async (req, res) => {
   try {
     const user = await resolveOptionalUser(req);
-    const { city, district, lat, lng, radius, refresh } = req.query;
+    const { city, district, lat, lng, radius } = req.query;
 
     let targetLocationInput = null;
     let locationSource = 'DEFAULT_DISCOVERY';
@@ -123,22 +105,7 @@ export const getPersonalizedHome = async (req, res) => {
       });
     }
 
-    // Cache check (Skip if refresh=true requested)
-    const cacheKey = buildPersonalizedCacheKey(locationSource === 'SAVED_PROFILE' ? user?._id : null, resolvedLocation);
-    if (refresh !== 'true') {
-      try {
-        const cached = await cacheGet(cacheKey);
-        if (cached && typeof cached === 'object') {
-          return res.status(200).json({
-            ...cached,
-            meta: { cached: true, cacheKey, locationSource }
-          });
-        }
-      } catch (err) {
-        // Cache miss or error — proceed to DB
-      }
-    }
-
+    // No shared cache: results can depend on user interests, exact location and radius.
     // Proximity radius (default 75km, max 150km)
     const parsedRadius = Math.min(Math.max(parseInt(radius, 10) || 75, 10), 150);
 
@@ -164,7 +131,7 @@ export const getPersonalizedHome = async (req, res) => {
         hasCoordinates: resolvedLocation.hasCoordinates,
         source: locationSource
       },
-      ...nearbyResults,
+      ...projectNearbyResults(nearbyResults, parsedRadius),
       meta: {
         cached: false,
         locationSource,
@@ -172,20 +139,12 @@ export const getPersonalizedHome = async (req, res) => {
       }
     };
 
-    // Store in cache with strict key isolation
-    try {
-      await cacheSet(cacheKey, responsePayload, PERSONALIZED_CACHE_TTL);
-    } catch (err) {
-      console.warn('[PersonalizedController] Redis cacheSet error:', err.message);
-    }
-
     return res.status(200).json(responsePayload);
   } catch (error) {
     console.error('[GetPersonalizedHome Error]:', error);
     return res.status(500).json({
       success: false,
-      message: 'Failed to generate personalized recommendations',
-      error: error.message
+      message: 'Failed to generate personalized recommendations'
     });
   }
 };
@@ -228,16 +187,17 @@ export const getPersonalizedNearby = async (req, res) => {
       limit: parsedLimit
     });
 
-    let selectedData = nearbyResults;
+    const publicResults = projectNearbyResults(nearbyResults, parsedRadius);
+    let selectedData = publicResults;
     if (category) {
       const cat = String(category).toLowerCase();
-      if (cat === 'destinations' || cat === 'places') selectedData = { items: nearbyResults.nearbyDestinations };
-      else if (cat === 'stays') selectedData = { items: nearbyResults.nearbyStays };
-      else if (cat === 'rentals') selectedData = { items: nearbyResults.nearbyRentals };
-      else if (cat === 'guides') selectedData = { items: nearbyResults.nearbyGuides };
-      else if (cat === 'activities') selectedData = { items: nearbyResults.nearbyActivities };
-      else if (cat === 'spiritual') selectedData = { items: nearbyResults.nearbySpiritual };
-      else if (cat === 'culture') selectedData = { items: nearbyResults.nearbyCulture };
+      if (cat === 'destinations' || cat === 'places') selectedData = { items: publicResults.nearbyDestinations };
+      else if (cat === 'stays') selectedData = { items: publicResults.nearbyStays };
+      else if (cat === 'rentals') selectedData = { items: publicResults.nearbyRentals };
+      else if (cat === 'guides') selectedData = { items: publicResults.nearbyGuides };
+      else if (cat === 'activities') selectedData = { items: publicResults.nearbyActivities };
+      else if (cat === 'spiritual') selectedData = { items: publicResults.nearbySpiritual };
+      else if (cat === 'culture') selectedData = { items: publicResults.nearbyCulture };
     }
 
     return res.status(200).json({
@@ -249,8 +209,7 @@ export const getPersonalizedNearby = async (req, res) => {
     console.error('[GetPersonalizedNearby Error]:', error);
     return res.status(500).json({
       success: false,
-      message: 'Failed to retrieve nearby records',
-      error: error.message
+      message: 'Failed to retrieve nearby records'
     });
   }
 };

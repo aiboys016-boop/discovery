@@ -7,6 +7,7 @@ import SaveVisit from '../components/planner/SaveVisit';
 import api from '../api/api';
 import { getHimalayanFallbackImage } from '../utils/imageHelpers';
 import { hasQuestionableStayPhoto } from '../utils/stayPhotoReview';
+import { phoneNumbers } from '../utils/phoneNumbers';
 import './listing-detail.css';
 
 const categories = { rentals: 'Rentals', stays: 'Stays', spiritual: 'Spiritual', culture: 'Culture', activities: 'Experiences' };
@@ -40,8 +41,7 @@ export default function DetailPage() {
   const hero = url(image(item?.coverImage)) || url(image(item?.image)) || url(image(item?.images?.[0])) || url(image(item?.gallery?.[0])) || fallback;
   const location = [text(item?.city), text(item?.district), text(item?.region)].filter((value, index, all) => value && all.indexOf(value) === index).join(', ');
   const highlights = [...new Set([...strings(item?.highlights), ...strings(item?.experiences), ...strings(item?.amenities), ...strings(item?.facilities)])];
-  const phone = typeof item?.phone === 'string' ? item.phone : '';
-  const contact = phone.replace(/[^\d+]/g, '');
+  const contacts = phoneNumbers(item?.phone);
   const website = url(item?.website);
   const source = url(item?.sourcePageUrl || item?.sourceUrl);
   const photoSource = text(item?.coverImage?.attribution || item?.coverImage?.source);
@@ -61,7 +61,7 @@ export default function DetailPage() {
         {Array.isArray(item.vehicles) && item.vehicles.length > 0 && <section><h2>Listed vehicles</h2><ul className="listing-vehicles">{item.vehicles.map((vehicle, i) => <li key={vehicle._id || i}><span>{text(vehicle.name) || 'Vehicle'}{text(vehicle.type) && <small>{vehicle.type}</small>}</span><span>{Number(vehicle.pricePerDay) > 0 ? `₹${Number(vehicle.pricePerDay).toLocaleString('en-IN')}/day` : 'Price on request'}</span></li>)}</ul><p>Vehicle details and rates are supplied by the listing and may change.</p></section>}
         <SaveVisit name={text(item.name || item.title) || 'Listing'} path={`/${category}/${slug}`} />
         {source && <section><h2>Source</h2><a className="listing-source" href={source} target="_blank" rel="noreferrer">{text(item.sourceName) || 'View source'} <ExternalLink size={14} /></a></section>}
-      </article><aside><p className="listing-kicker">BEFORE YOU GO</p><h2>{showPrice ? `Listed price: ₹${Number(price).toLocaleString('en-IN')}` : 'Check with the provider'}</h2><p>Prices, availability, services and access may have changed. Please confirm details directly before making plans.</p>{(category === 'stays' || category === 'rentals') && <p className="listing-notice">Online booking is currently unavailable. No reservation has been made.</p>}{contact && <a className="listing-contact" href={`tel:${contact}`}><Phone size={16} /> Call provider</a>}{website && <a className="listing-website" href={website} target="_blank" rel="noreferrer">Visit provider website <ExternalLink size={14} /></a>}</aside></div>
+      </article><aside><p className="listing-kicker">BEFORE YOU GO</p><h2>{showPrice ? `Listed price: ₹${Number(price).toLocaleString('en-IN')}` : 'Check with the provider'}</h2><p>Prices, availability, services and access may have changed. Please confirm details directly before making plans.</p>{(category === 'stays' || category === 'rentals') && <p className="listing-notice">Online booking is currently unavailable. No reservation has been made.</p>}{contacts.map((contact, index) => <a key={contact} className="listing-contact" href={`tel:${contact}`}><Phone size={16} /> {contacts.length > 1 ? `Call ${index + 1}: ${contact}` : 'Call provider'}</a>)}{website && <a className="listing-website" href={website} target="_blank" rel="noreferrer">Visit provider website <ExternalLink size={14} /></a>}</aside></div>
     </>}
   </main><Footer /></div>;
 }

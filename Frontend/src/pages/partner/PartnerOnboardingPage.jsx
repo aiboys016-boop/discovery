@@ -55,7 +55,7 @@ const BUSINESS_TYPES = [
 
 export default function PartnerOnboardingPage() {
   const navigate = useNavigate();
-  const { currentUser, updateUser } = useAuth();
+  const { currentUser, updateUser, isLoading: authLoading } = useAuth();
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -72,7 +72,7 @@ export default function PartnerOnboardingPage() {
   const [district, setDistrict] = useState('Nainital');
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
-  const [selectedCapabilities, setSelectedCapabilities] = useState(['Private Rooms']);
+  const [selectedCapabilities, setSelectedCapabilities] = useState([]);
 
   const toggleCapability = (cap) => {
     setSelectedCapabilities(prev => 
@@ -109,6 +109,7 @@ export default function PartnerOnboardingPage() {
   };
 
   const handleFinalSubmit = async () => {
+    if (!currentUser) { setErrorMsg('Please sign in before submitting a partner profile.'); return; }
     setSubmitting(true);
     setErrorMsg('');
 
@@ -130,7 +131,7 @@ export default function PartnerOnboardingPage() {
       const res = await registerPartner(payload);
 
       if (res?.success) {
-        if (updateUser) {
+        if (updateUser && currentUser?.role !== 'admin') {
           updateUser({ role: 'partner' });
         }
 
@@ -200,9 +201,9 @@ export default function PartnerOnboardingPage() {
       {/* Main Container */}
       <main className="max-w-2xl mx-auto px-4">
         <div className="bg-white rounded-3xl border border-stone-200/90 shadow-lg p-6 sm:p-8">
-          
+          {!authLoading && !currentUser && <p role="status" className="mb-5 p-3 rounded-xl bg-amber-50 text-amber-900 text-sm">Sign in before submitting a partner profile. <Link className="underline font-bold" to="/partner/login">Sign in</Link></p>}
           {errorMsg && (
-            <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            <div role="alert" className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
               {errorMsg}
             </div>
           )}
@@ -327,11 +328,13 @@ export default function PartnerOnboardingPage() {
                   const Icon = bt.icon;
                   const isSel = partnerType === bt.id;
                   return (
-                    <div
+                    <button
+                      type="button"
+                      aria-pressed={isSel}
                       key={bt.id}
                       onClick={() => {
                         setPartnerType(bt.id);
-                        setSelectedCapabilities(bt.capabilities.slice(0, 2));
+                        setSelectedCapabilities([]);
                       }}
                       className={`p-4 rounded-2xl border transition-all cursor-pointer ${
                         isSel 
@@ -346,7 +349,7 @@ export default function PartnerOnboardingPage() {
                         <h4 className="text-sm font-bold text-slate-900">{bt.title}</h4>
                       </div>
                       <p className="text-xs text-slate-500">{bt.desc}</p>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -457,7 +460,7 @@ export default function PartnerOnboardingPage() {
           {step === 7 && (
             <div className="space-y-4">
               <div className="border-b border-stone-100 pb-3">
-                <h2 className="text-xl font-black text-slate-900">Step 7: Verification Submission</h2>
+                <h2 className="text-xl font-black text-slate-900">Step 7: Review your profile</h2>
                 <p className="text-xs text-slate-500 mt-1">Review your business profile before submitting to Discovery Uttarakhand.</p>
               </div>
 
@@ -486,7 +489,7 @@ export default function PartnerOnboardingPage() {
 
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-2">
                 <Sparkles size={16} className="text-amber-700 shrink-0" />
-                <span>Upon submission, you can immediately access the Partner Hub to build services and view customer previews.</span>
+                <span>Your profile will be pending review. You can prepare listings in the Partner Hub; each listing requires separate review before publication. Document uploads are currently unavailable.</span>
               </div>
             </div>
           )}

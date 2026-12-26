@@ -33,6 +33,8 @@ export const registerPartner = async (req, res) => {
       businessName,
       legalBusinessName,
       partnerType,
+      contactPerson,
+      serviceCategories,
       phone,
       email,
       district,
@@ -47,7 +49,7 @@ export const registerPartner = async (req, res) => {
       credentialReference
     } = req.body;
 
-    if (!businessName || !partnerType || !phone || !email || !district) {
+    if (![businessName, partnerType, phone, email, district].every(value => typeof value === 'string' && value.trim())) {
       return res.status(400).json({
         success: false,
         message: 'businessName, partnerType, phone, email, and district are mandatory.'
@@ -69,6 +71,8 @@ export const registerPartner = async (req, res) => {
       businessName,
       legalBusinessName,
       partnerType,
+      contactPerson: typeof contactPerson === 'string' ? contactPerson.trim() : null,
+      serviceCategories: Array.isArray(serviceCategories) ? serviceCategories.filter(value => typeof value === 'string').map(value => value.trim()).filter(Boolean).slice(0, 20) : [],
       phone,
       email,
       district,
@@ -79,7 +83,7 @@ export const registerPartner = async (req, res) => {
       description,
       credentialType,
       credentialReference,
-      status: 'APPROVED',
+      status: 'PENDING_APPROVAL',
       verificationStatus: 'DRAFT'
     });
 
@@ -91,7 +95,7 @@ export const registerPartner = async (req, res) => {
     res.status(201).json({
       success: true,
       data: partner,
-      message: 'Partner profile registered successfully.'
+      message: 'Partner profile submitted for review. Listings require separate approval.'
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

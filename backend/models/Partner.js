@@ -143,7 +143,12 @@ const partnerSchema = new mongoose.Schema({
   status: {
     type: String,
     enum: ['PENDING_APPROVAL', 'APPROVED', 'SUSPENDED', 'REVOKED'],
-    default: 'APPROVED'
+    default: 'PENDING_APPROVAL'
+  },
+  approvalReview: {
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    reviewedAt: { type: Date, default: null },
+    reason: { type: String, trim: true, maxlength: 500, default: null }
   },
   verificationStatus: {
     type: String,

@@ -295,6 +295,9 @@ export async function findNearbyEntities({
 
   const cleanDistrict = district ? district.trim() : null;
   const cleanCity = city ? city.trim() : null;
+  const escapeRegex = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const safeDistrict = cleanDistrict ? escapeRegex(cleanDistrict) : null;
+  const safeCity = cleanCity ? escapeRegex(cleanCity) : null;
 
   // Build helper to query MongoDB using 2dsphere $near when coordinates are valid,
   // with graceful fallback to district matching if 2dsphere yields too few records or for unindexed docs
@@ -321,10 +324,10 @@ export async function findNearbyEntities({
     // Fallback: If no coords or geo query returned 0 items, query by district or city
     if (results.length === 0 && (cleanDistrict || cleanCity)) {
       const matchConditions = [];
-      if (cleanDistrict) matchConditions.push({ district: new RegExp(`^${cleanDistrict}$`, 'i') });
+      if (cleanDistrict) matchConditions.push({ district: new RegExp(`^${safeDistrict}$`, 'i') });
       if (cleanCity) {
-        matchConditions.push({ city: new RegExp(`^${cleanCity}$`, 'i') });
-        matchConditions.push({ name: new RegExp(`\\b${cleanCity}\\b`, 'i') });
+        matchConditions.push({ city: new RegExp(`^${safeCity}$`, 'i') });
+        matchConditions.push({ name: new RegExp(`\\b${safeCity}\\b`, 'i') });
       }
 
       try {
@@ -374,19 +377,17 @@ export async function findNearbyEntities({
     try {
       const conditions = [];
       if (cleanDistrict) {
-        conditions.push({ districts: new RegExp(`^${cleanDistrict}$`, 'i') });
-        conditions.push({ location: new RegExp(`\\b${cleanDistrict}\\b`, 'i') });
+        conditions.push({ districts: new RegExp(`^${safeDistrict}$`, 'i') });
+        conditions.push({ location: new RegExp(`\\b${safeDistrict}\\b`, 'i') });
       }
       if (cleanCity) {
-        conditions.push({ location: new RegExp(`\\b${cleanCity}\\b`, 'i') });
+        conditions.push({ location: new RegExp(`\\b${safeCity}\\b`, 'i') });
       }
 
       let guidesQuery = conditions.length > 0 ? { $or: conditions } : {};
       let guides = await Guide.find(guidesQuery).limit(limit).lean();
 
-      if (guides.length === 0) {
-        guides = await Guide.find({}).limit(Math.min(limit, 4)).lean();
-      }
+      // No unrelated all-region fallback when there are no matching guides.
 
       // Rank by interest if user has preferences (e.g. trekking, nature, spiritual)
       return guides.map(g => {
@@ -401,7 +402,7 @@ export async function findNearbyEntities({
           ...g,
           distanceKm: null, // Guides operate regionally across districts
           proximityTier: cleanDistrict && (g.districts || []).some(d => d.toLowerCase() === cleanDistrict.toLowerCase()) ? 'DISTRICT_MATCH' : 'REGIONAL',
-          distanceText: cleanDistrict && (g.districts || []).some(d => d.toLowerCase() === cleanDistrict.toLowerCase()) ? `Local to ${cleanDistrict}` : 'Regional Himalayan Guide',
+          distanceText: cleanDistrict && (g.districts || []).some(d => d.toLowerCase() === cleanDistrict.toLowerCase()) ? `Local to ${safeDistrict}` : 'Regional Himalayan Guide',
           isMatchingInterest
         };
       });

@@ -4,6 +4,7 @@
  * and immutable audit trail for partner marketplace listings.
  */
 
+import mongoose from 'mongoose';
 import Partner from '../models/Partner.js';
 import PartnerListing from '../models/PartnerListing.js';
 import VerificationAuditLog from '../models/VerificationAuditLog.js';
@@ -34,6 +35,26 @@ export const getAllPartners = async (req, res) => {
     res.status(200).json({ success: true, count: partners.length, data: partners });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/** Approve a pending partner profile. This does not verify or publish listings. */
+export const approvePartnerProfile = async (req, res) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (!mongoose.isValidObjectId(req.params.id) || reason.length < 5 || reason.length > 500) {
+    return res.status(400).json({ success: false, message: 'Provide a valid partner ID and a review note (5–500 characters).' });
+  }
+  try {
+    const partner = await Partner.findOneAndUpdate(
+      { _id: req.params.id, status: 'PENDING_APPROVAL' },
+      { $set: { status: 'APPROVED', approvalReview: { reviewedBy: req.user._id, reviewedAt: new Date(), reason } } },
+      { new: true, runValidators: true }
+    ).select('_id businessName status approvalReview');
+    if (!partner) return res.status(409).json({ success: false, message: 'Partner not found or no longer pending. Refresh and review the current status.' });
+    return res.status(200).json({ success: true, data: partner, message: 'Partner profile approved. Listings still require separate review.' });
+  } catch (error) {
+    console.error('[approvePartnerProfile]', error.message);
+    return res.status(500).json({ success: false, message: 'Unable to approve partner profile.' });
   }
 };
 
@@ -117,6 +138,9 @@ export const verifyListing = async (req, res) => {
     if (!listing) {
       return res.status(404).json({ success: false, message: 'Listing not found.' });
     }
+
+    const owner = await Partner.findById(listing.partner).select('status').lean();
+    if (!owner || owner.status !== 'APPROVED') return res.status(409).json({ success: false, message: 'The partner profile must be approved before this listing can be reviewed.' });
 
     // State machine check
     if (listing.status !== 'PENDING_VERIFICATION') {
@@ -226,6 +250,9 @@ export const activateListing = async (req, res) => {
     if (!listing) {
       return res.status(404).json({ success: false, message: 'Listing not found.' });
     }
+
+    const owner = await Partner.findById(listing.partner).select('status').lean();
+    if (!owner || owner.status !== 'APPROVED') return res.status(409).json({ success: false, message: 'The partner profile must be approved before this listing can be activated.' });
 
     if (listing.status !== 'VERIFIED') {
       return res.status(400).json({

@@ -20,18 +20,24 @@ export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setLoadFailed(false);
     try {
       const res = await getAllUsersAdmin();
-      setUsers(Array.isArray(res?.data) ? res.data : []);
+      if (!res?.success || !Array.isArray(res.data)) throw new Error('Unexpected users response');
+      setUsers(res.data);
     } catch (err) {
       setUsers([]);
-      setError(err.response?.data?.message || 'Could not load users.');
+      setLoadFailed(true);
+      setError(err.response?.status === 404
+        ? 'Users API is unavailable (HTTP 404). The live backend may need updating.'
+        : err.response?.data?.message || 'Could not load users. Try refreshing.');
     } finally {
       setLoading(false);
     }
@@ -80,7 +86,7 @@ export default function AdminUsers() {
         <div>
           <h2 className="text-2xl font-black text-text-dark">Users</h2>
           <p className="text-sm text-muted-text">
-            {loading ? 'Loading…' : `${filtered.length} of ${users.length} accounts`}
+            {loading ? 'Loading…' : loadFailed ? 'Account list unavailable' : `${filtered.length} of ${users.length} accounts`}
           </p>
         </div>
         <button
@@ -131,6 +137,8 @@ export default function AdminUsers() {
 
       {loading ? (
         <p className="p-8 text-sm text-muted-text text-center">Loading users…</p>
+      ) : loadFailed ? (
+        <div className="bg-white rounded-2xl border border-border-light p-10 text-center text-sm text-muted-text">Unable to load accounts. Use Refresh to try again.</div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-border-light p-10 text-center">
           <UsersIcon size={28} className="mx-auto text-muted-text mb-2" />

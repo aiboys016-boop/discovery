@@ -24,3 +24,96 @@
 .journey-steps>a{display:flex;align-items:center;gap:19px;padding:23px 0;border-bottom:1px solid #cfdbcb;color:inherit;text-decoration:none;transition:padding .2s,background .2s}.journey-steps>a:first-child{border-top:1px solid #cfdbcb}.journey-steps>a>span{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#f8faf4;color:#4a7559;flex-shrink:0}.journey-steps>a>div{flex:1}.journey-steps>a>svg{color:#6d8f74}.journey-steps>a:hover{padding-left:8px;background:#edf3e9}
 @media(max-width:600px){.home-discovery-controls{align-items:flex-start;flex-direction:column;gap:10px}.home-region-filters button{padding:9px 13px}.journey-steps>a{gap:14px}}
 @media(prefers-reduced-motion:reduce){.home-region-filters button,.journey-steps>a{transition:none}.journey-steps>a:hover{padding-left:0}}
+
+/* A mountain-map motif: decorative motion, not a map or live location. */
+.hero-contour{position:absolute;z-index:0;right:4%;top:50%;width:min(38vw,530px);aspect-ratio:1;transform:translateY(-50%);pointer-events:none;opacity:.72}
+.hero-contour svg{width:100%;height:100%;overflow:visible;stroke:#e3ead4;stroke-width:.65;opacity:.5;animation:hero-map-turn 45s linear infinite}
+.hero-contour svg path:nth-last-child(2){stroke-width:1;stroke-dasharray:850;stroke-dashoffset:850;animation:hero-trace 2.8s .25s cubic-bezier(.19,1,.22,1) forwards}
+.hero-contour-label{position:absolute;bottom:8%;right:9%;font-size:9px;font-weight:700;letter-spacing:.24em;color:#e2ecd8;white-space:nowrap}
+.hero-copy{position:relative;z-index:1}
+.hero-primary,.hero-secondary{transition:transform .3s cubic-bezier(.22,1,.36,1),background .25s,border-color .25s}
+.hero-primary:hover,.hero-secondary:hover{transform:translateY(-3px)}
+.hero-primary:focus-visible,.hero-secondary:focus-visible{outline:3px solid #e1c58c;outline-offset:5px}
+@keyframes hero-map-turn{to{transform:rotate(360deg)}}
+@keyframes hero-trace{to{stroke-dashoffset:0}}
+@media(max-width:767px){.hero-contour{width:70vw;max-width:320px;right:-12%;top:34%;opacity:.38}.hero-contour-label{display:none}}
+@media(prefers-reduced-motion:reduce){.hero-contour svg,.hero-contour svg path:nth-last-child(2){animation:none}.hero-contour svg path:nth-last-child(2){stroke-dashoffset:0}.hero-primary,.hero-secondary{transition:none}.hero-primary:hover,.hero-secondary:hover{transform:none}}
+
+/* Illustrated hill journal — decorative, never a live map. */
+.home-hero{overflow:hidden}
+.himalayan-motion{--pointer-x:0px;--pointer-y:0px;position:absolute;z-index:0;top:50%;right:5%;width:min(40vw,520px);aspect-ratio:1;transform:translate3d(var(--pointer-x),calc(-50% + var(--pointer-y)),0);transition:transform .7s cubic-bezier(.22,1,.36,1);pointer-events:none;color:#e7ead5}
+.himalayan-orbit{position:relative;width:100%;height:100%}
+.himalayan-rings,.himalayan-landscape{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.himalayan-rings{stroke:#e6ead6;stroke-width:.65;opacity:.38;animation:himalayan-orbit 65s linear infinite}
+.himalayan-landscape{stroke:#f7e9cc;stroke-width:1.15;opacity:.82}
+.himalayan-ridge{stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:800;stroke-dashoffset:800;animation:himalayan-draw 3s .45s cubic-bezier(.22,1,.36,1) forwards}
+.ridge-two{opacity:.7;animation-delay:.7s}.ridge-three{opacity:.4;animation-delay:.85s}
+.himalayan-sun{fill:#e5c38a;fill-opacity:.16;stroke:#e8d1a6;stroke-opacity:.75}.himalayan-point{fill:#f4dbad;stroke:none}
+.himalayan-center{position:absolute;left:50%;top:68%;transform:translate(-50%,-50%);display:grid;gap:6px;text-align:center;white-space:nowrap}
+.himalayan-center span,.himalayan-center small,.himalayan-north,.himalayan-caption{font-size:8px;font-weight:750;letter-spacing:.23em;color:#e3e8d6}
+.himalayan-center strong{font-size:clamp(17px,1.6vw,23px);font-weight:400;letter-spacing:.03em;color:#f6e5bd}
+.himalayan-center small{font-size:7px;opacity:.7}
+.himalayan-north{position:absolute;left:50%;top:6%;transform:translateX(-50%)}
+.himalayan-caption{position:absolute;bottom:2%;right:8%;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.himalayan-caption i{display:block;width:28px;height:1px;background:#e5d6b3}.himalayan-caption small{font-size:7px;opacity:.6;margin-left:8px}
+@keyframes himalayan-orbit{to{transform:rotate(360deg)}}
+@keyframes himalayan-draw{to{stroke-dashoffset:0}}
+@media(max-width:767px){.himalayan-motion{width:min(67vw,300px);right:-10%;top:32%;opacity:.42;transition:none}.himalayan-center,.himalayan-caption,.himalayan-north{display:none}.himalayan-rings{animation:none}}
+@media(prefers-reduced-motion:reduce){.himalayan-motion{transform:translateY(-50%);transition:none}.himalayan-rings,.himalayan-ridge{animation:none}.himalayan-ridge{stroke-dashoffset:0}}
+
+/* Make rentals easy to discover without implying live availability. */
+.home-rentals{background:#f6f7f0;padding:58px 4% 12px}
+.home-rentals-inner{max-width:1150px;margin:auto;display:grid;grid-template-columns:1.05fr 1fr;background:#e8efe4;overflow:hidden;border-radius:8px}
+.home-rentals-photo{position:relative;min-height:390px;overflow:hidden;background:#d4dfd1}
+.home-rentals-photo img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.home-rentals-photo:hover img{transform:scale(1.025)}
+.home-rentals-photo>span{position:absolute;bottom:18px;left:18px;display:flex;align-items:center;gap:9px;padding:10px 12px;background:#183f32d9;color:#fff;font-size:9px;font-weight:700;letter-spacing:.14em}
+.home-rentals-copy{padding:48px clamp(30px,5vw,72px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.home-rentals-copy h2{font:400 clamp(36px,3.5vw,51px)/1.06 Georgia,serif;letter-spacing:-.045em;color:#173f30;margin:17px 0}
+.home-rentals-copy h2 em{font-weight:400;color:#719575}
+.home-rentals-copy>p{font-size:14px;line-height:1.75;color:#667e6c;max-width:390px;margin:0}
+.home-rentals-places{margin-top:23px}.home-rentals-places>span{font-size:9px;font-weight:800;letter-spacing:.13em;color:#76907b}
+.home-rentals-places>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.home-rentals-places a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 13px;border:1px solid #c5d7c4;border-radius:5px;color:#28573a;background:#f9fbf7;text-decoration:none;font-size:12px;font-weight:700;transition:background .2s}
+.home-rentals-places a:hover{background:#dbeadb}
+.home-rentals-cta{display:inline-flex;align-items:center;gap:18px;min-height:48px;padding:0 18px;margin-top:23px;background:#194a36;color:white;border-radius:5px;text-decoration:none;font-size:12px;font-weight:750}
+.home-rentals-copy>small{margin-top:12px;font-size:11px;line-height:1.5;color:#718575}
+.home-rentals a:focus-visible{outline:3px solid #a5754c;outline-offset:3px}
+@media(max-width:767px){.home-rentals{padding:36px 5% 8px}.home-rentals-inner{grid-template-columns:1fr}.home-rentals-photo{min-height:210px}.home-rentals-copy{padding:28px 22px 31px}.home-rentals-copy h2{font-size:clamp(34px,9vw,42px)}.home-rentals-copy>p{font-size:13px}.home-rentals-places a{padding:9px 12px}.home-rentals-cta{width:100%;justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){.home-rentals-photo img,.home-rentals-places a{transition:none}.home-rentals-photo:hover img{transform:none}}
+
+/* Useful first choices, designed as a travel journal index rather than a dashboard. */
+.home-start{background:#f8f9f3;padding:68px 4% 20px}
+.home-start-inner{max-width:1150px;margin:auto}
+.home-start-heading{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:24px}
+.home-start-heading h2{font:400 clamp(32px,3.2vw,44px)/1.1 Georgia,serif;color:#1a4432;letter-spacing:-.035em;margin:12px 0 0}
+.home-start-heading h2 em{font-weight:400;color:#7a987a}
+.home-start-heading>p{max-width:230px;margin:0;color:#6f8174;font-size:12px;line-height:1.65}
+.home-start-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#d9e4d8;border:1px solid #d9e4d8}
+.home-start-card{position:relative;display:flex;min-width:0;min-height:154px;flex-direction:column;padding:20px;background:#fff;color:#284d37;text-decoration:none;transition:background .22s ease,color .22s ease}
+.home-start-card:hover,.home-start-card:focus-visible{background:#e8f0e4;color:#153d2d}
+.home-start-card:focus-visible{outline:3px solid #a5754c;outline-offset:-3px;z-index:1}
+.home-start-card-top{display:flex;align-items:start;justify-content:space-between;color:#678b6f}
+.home-start-card-top small{font-size:9px;letter-spacing:.1em;color:#99aa9b}
+.home-start-card-name{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:20px;font:400 22px/1.1 Georgia,serif;letter-spacing:-.02em}
+.home-start-card-caption{font-size:11px;color:#708378;margin-top:7px;line-height:1.4}
+@media(max-width:767px){.home-start{padding:45px 5% 8px}.home-start-heading{display:block;margin-bottom:20px}.home-start-heading h2{font-size:32px}.home-start-heading>p{max-width:100%;margin-top:10px}.home-start-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-start-card{min-height:132px;padding:16px}.home-start-card-name{font-size:20px}.home-start-card-caption{font-size:11px}}
+@media(max-width:350px){.home-start-card{padding:13px}.home-start-card-name{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.home-start-card{transition:none}}
+
+/* Interaction cues: a traced road and short, purposeful card feedback. */
+.home-rentals-trail{position:absolute;z-index:1;top:22px;right:22px;width:clamp(120px,18vw,220px);height:auto;overflow:visible;opacity:.72;filter:drop-shadow(0 1px 3px #17372c80);pointer-events:none}
+.home-rentals-trail path{stroke:#f5efdb;stroke-width:1.4;stroke-dasharray:3 7;stroke-linecap:round}
+.home-rentals-trail circle{fill:#f5efdb}
+.home-start-card::after{content:'';position:absolute;left:20px;right:20px;bottom:0;height:2px;background:#759d79;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+.home-start-card .home-start-card-name svg,.path-card .path-link svg,.place-arrow svg{transition:transform .3s cubic-bezier(.22,1,.36,1)}
+@media(hover:hover) and (pointer:fine){
+ .home-start-card:hover::after{transform:scaleX(1)}
+ .home-start-card:hover .home-start-card-name svg,.path-card:hover .path-link svg,.place-card:hover .place-arrow svg{transform:translate(3px,-3px)}
+ .home-rentals-photo:hover .home-rentals-trail path{animation:home-trail-flow 1.8s linear infinite}
+}
+.home-start-card:focus-visible::after{transform:scaleX(1)}
+.home-start-card:focus-visible .home-start-card-name svg,.path-card:focus-visible .path-link svg,.place-card:focus-visible .place-arrow svg{transform:translate(3px,-3px)}
+@keyframes home-trail-flow{to{stroke-dashoffset:-20}}
+@media(max-width:767px){.home-rentals-trail{width:145px;top:16px;right:15px;opacity:.62}}
+@media(prefers-reduced-motion:reduce){.home-start-card::after,.home-start-card .home-start-card-name svg,.path-card .path-link svg,.place-arrow svg{transition:none}.home-start-card:focus-visible .home-start-card-name svg,.path-card:focus-visible .path-link svg,.place-card:focus-visible .place-arrow svg{transform:none}.home-rentals-photo:hover .home-rentals-trail path{animation:none}}

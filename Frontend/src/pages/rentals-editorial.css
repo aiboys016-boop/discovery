@@ -27,3 +27,43 @@
 @media(max-width:900px) and (min-width:641px){.rentals-hero-inner{gap:5%;padding:48px 3% 88px}.rentals-hero-copy h1{font-size:clamp(43px,6vw,55px)}.rentals-search-heading{min-width:0;flex:0 0 auto}.rentals-search{gap:12px}.rentals-search-button{min-width:140px;padding:0 17px;gap:12px}}
 @media(max-width:640px){.rentals-hero-inner{padding:34px 20px 72px;gap:22px}.rentals-hero-copy h1{font-size:clamp(40px,11vw,48px);margin:16px 0}.rentals-hero-image{height:190px;border-radius:7px}.rentals-search-wrap{margin-top:-36px}.rentals-search{padding:16px;gap:12px}.rentals-search-heading small{display:block}.rentals-search-button{width:100%}}
 @media(prefers-reduced-motion:reduce){.rentals-hero-copy>a,.rentals-search-field{transition:none}}
+
+/* Comfortable touch targets and a scrollable, safe-area-aware vehicle sheet. */
+@media(max-width:767px){
+ .rentals-dialog-backdrop{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .rentals-dialog{max-height:min(90dvh,calc(100dvh - 20px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .rentals-dialog-close{width:44px;height:44px}
+ .rentals-dialog-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .rentals-dialog-actions>a,.rentals-dialog-actions>button{min-height:44px;min-width:0;text-align:center;line-height:1.35}
+ .rentals-dialog-actions .rentals-button-primary{grid-column:1/-1}
+ .rentals-card-footer button,.rentals-hubs button,.rentals-toolbar select{min-height:44px}
+}
+@media(max-width:360px){.rentals-dialog-actions{grid-template-columns:1fr}.rentals-dialog-actions .rentals-button-primary{grid-column:auto}}
+.rentals-dialog-actions a:focus-visible,.rentals-dialog-actions button:focus-visible,.rentals-dialog-close:focus-visible{outline:3px solid #b7814e;outline-offset:3px}
+
+/* Rentals page: touch-friendly controls, readable text and predictable phone layout. */
+@media(max-width:640px){
+ .rentals-hero-inner,.rentals-search-wrap,.rentals-results{padding-left:16px;padding-right:16px}
+ .rentals-hero-copy>p:not(.rentals-overline){font-size:14px;line-height:1.65}
+ .rentals-search{grid-template-columns:minmax(0,1fr)}
+ .rentals-search-heading,.rentals-search-field,.rentals-search-button{grid-column:1;min-width:0}
+ .rentals-search-field button{min-width:44px;min-height:44px;margin-right:-10px}
+ .rentals-hubs{overscroll-behavior-inline:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .rentals-nearby button{min-height:44px;padding:8px 0;font-size:13px}
+ .rental-quick-types{overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;padding:12px 0 8px}
+ .rental-quick-types button{min-height:44px}
+ .rentals-toolbar label{min-width:0;flex:1 1 45%;font-size:11px}
+ .rentals-toolbar select{font-size:16px}
+ .rentals-clear,.rentals-state button{min-height:44px}
+ .rentals-card-body{padding:18px 16px}
+ .rentals-card-footer{align-items:center}
+ .rentals-notice p,.rentals-section-heading>div>p:last-child{font-size:13px}
+ .rentals-bottom-note>p{font-size:13px}
+}
+.rental-quick-types button:focus-visible,.rentals-nearby button:focus-visible,.rentals-card-footer button:focus-visible,.rentals-hubs button:focus-visible,.rentals-toolbar select:focus-visible,.rentals-clear:focus-visible{outline:3px solid #b7814e;outline-offset:2px}
+/* Large result sets: let page controls wrap instead of spilling beyond phone edges. */
+@media(max-width:640px){
+ .rentals-results nav[aria-label="Pagination Navigation"]{flex-wrap:wrap;max-width:100%;gap:6px}
+ .rentals-results nav[aria-label="Pagination Navigation"]>div{flex-wrap:wrap;justify-content:center;max-width:100%}
+ .rentals-results nav[aria-label="Pagination Navigation"] button{min-width:44px;min-height:44px}
+}

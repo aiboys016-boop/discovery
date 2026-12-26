@@ -21,6 +21,9 @@ import {
  */
 export const inspectListing = async (req, res) => {
   try {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid listing identifier.' });
+    }
     const listing = await PartnerListing.findById(req.params.id)
       .populate('partner', 'businessName partnerType district');
 
@@ -191,7 +194,7 @@ export const inspectListing = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: 'Verification service unavailable. Please try again later.' });
   }
 };
 
@@ -306,7 +309,7 @@ export const inspectVehicle = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: 'Verification service unavailable. Please try again later.' });
   }
 };
 
@@ -317,6 +320,9 @@ export const inspectVehicle = async (req, res) => {
  */
 export const getListingQr = async (req, res) => {
   try {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid listing identifier.' });
+    }
     const listing = await PartnerListing.findById(req.params.id);
     if (!listing) {
       return res.status(404).json({ success: false, message: 'Listing not found' });
@@ -341,6 +347,6 @@ export const getListingQr = async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: 'Verification service unavailable. Please try again later.' });
   }
 };

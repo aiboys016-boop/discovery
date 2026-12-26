@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUpRight, Compass, MapPin, Mountain, Route, TentTree, Footprints, Landmark, Sparkles, Car } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Compass, MapPin, Mountain, Route, TentTree, Footprints, Landmark, Sparkles, Bike } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import AnimatedContent from '../components/react-bits/AnimatedContent';
+import HimalayanMotion from '../components/HimalayanMotion';
 const ExploreSection = lazy(() => import('../components/ExploreSection'));
 import './home-refined.css';
 
@@ -37,22 +39,41 @@ export default function Home() {
         {isExplore ? <Suspense fallback={<div className="explore-route-loading" role="status">Preparing destinations…</div>}><ExploreSection /></Suspense> : <>
           <section className="home-hero" aria-labelledby="hero-title">
             <div className="home-hero-shade" />
+            <HimalayanMotion />
             <div className="home-hero-inner">
-              <div className="hero-copy">
+              <AnimatedContent className="hero-copy" trigger="mount" distance={30} duration={1.1} stagger={0.12} initialOpacity={0} style={{ visibility: 'visible' }}>
                 <div className="hero-eyebrow"><span /> NAMASTE, UTTARAKHAND</div>
                 <h1 id="hero-title">Find your kind<br /><em>of wonder.</em></h1>
                 <p>Mountain roads, quiet lakes and stories worth slowing down for. Come find your own Uttarakhand.</p>
                 <div className="hero-actions"><Link className="hero-primary" to="/explore">Explore destinations <ArrowUpRight size={17} /></Link><Link className="hero-secondary" to="/trip-planner">Plan your journey <ArrowRight size={17} /></Link></div>
-              </div>
+              </AnimatedContent>
               <div className="hero-bottom"><span><MapPin size={15} /> UTTARAKHAND, INDIA</span><a href="#discover">SCROLL TO DISCOVER <ArrowDown size={15} /></a></div>
             </div>
           </section>
 
           <div className="home-edition"><span>THE HIMALAYAN JOURNAL</span><span>गढ़वाल &nbsp; · &nbsp; कुमाऊँ</span><span>TRAVEL SLOW. LOOK CLOSER.</span></div>
-          <section className="intro-strip"><div><span className="intro-icon"><Mountain size={24} /></span><p>Take the road less rushed.<br /><strong>There’s more to the mountains.</strong></p></div><p className="intro-note">A little inspiration for wherever the hills take you next.</p><Link to="/explore">Start exploring <ArrowRight size={16} /></Link></section>
+          <section className="home-start" aria-labelledby="home-start-title">
+            <div className="home-start-inner"><div className="home-start-heading"><div><span className="section-kicker">YOUR JOURNEY, YOUR WAY</span><h2 id="home-start-title">Where would you like to <em>begin?</em></h2></div><p>Find the places and practical details that make a trip your own.</p></div>
+              <nav className="home-start-grid" aria-label="Explore by interest">
+                {[
+                  {label:'Destinations', caption:'Find your place', icon:Mountain, to:'/explore', number:'01'},
+                  {label:'Stays', caption:'Somewhere to unwind', icon:TentTree, to:'/stays', number:'02'},
+                  {label:'Rentals', caption:'Bikes, scooters & more', icon:Bike, to:'/rentals', number:'03'},
+                  {label:'Experiences', caption:'Make the most of it', icon:Sparkles, to:'/activities', number:'04'},
+                ].map(({label,caption,icon:Icon,to,number}) => <Link className="home-start-card" key={to} to={to}><span className="home-start-card-top"><Icon size={21} strokeWidth={1.5} aria-hidden="true"/><small>{number} / 04</small></span><span className="home-start-card-name">{label}<ArrowUpRight size={17} aria-hidden="true"/></span><span className="home-start-card-caption">{caption}</span></Link>)}
+              </nav>
+            </div>
+          </section>
+
+          <section className="home-rentals" aria-label="Bike and scooter rentals">
+            <AnimatedContent className="home-rentals-inner" distance={22} duration={0.8} threshold={0.08} initialOpacity={0.75} style={{ visibility: 'visible' }}>
+              <div className="home-rentals-photo"><img src="/assets/rentals-road-editorial.jpg" alt="" loading="lazy" /><svg className="home-rentals-trail" viewBox="0 0 300 120" aria-hidden="true" fill="none"><path d="M8 104 C64 103 61 46 124 58 S206 90 292 14"/><circle cx="8" cy="104" r="4"/><circle cx="292" cy="14" r="4"/></svg><span><Bike size={18} aria-hidden="true" /> THE ROAD IS YOURS</span></div>
+              <div className="home-rentals-copy"><span className="section-kicker">GET AROUND &nbsp; / &nbsp; VEHICLE RENTALS</span><h2>More freedom.<br /><em>More mountain roads.</em></h2><p>Looking for a bike or scooter? Browse local rental listings and find a starting point for your journey.</p><div className="home-rentals-places"><span>EXPLORE RENTALS IN</span><div>{['Haldwani', 'Nainital', 'Rishikesh'].map(city => <Link key={city} to={`/rentals?city=${encodeURIComponent(city)}`} aria-label={`Rentals in ${city}`}>{city} <ArrowUpRight size={14} aria-hidden="true" /></Link>)}</div></div><Link to="/rentals" className="home-rentals-cta">Browse all rentals <ArrowRight size={17} aria-hidden="true" /></Link><small>Prices and availability must be confirmed with the provider.</small></div>
+            </AnimatedContent>
+          </section>
 
           <section id="discover" className="home-section destinations-section">
-            <div className="section-heading"><div><span className="section-kicker">THE PLACES WE LOVE &nbsp; / &nbsp; 01</span><h2>Find a place to <em>begin.</em></h2><p>From peaceful lakes to high mountain trails, there’s a different story around every bend.</p></div><Link to="/explore" className="text-link">View all destinations <ArrowUpRight size={17} /></Link></div>
+            <AnimatedContent className="section-heading" distance={28} duration={0.9} threshold={0.05} initialOpacity={0.35} style={{ visibility: 'visible' }}><div><span className="section-kicker">THE PLACES WE LOVE &nbsp; / &nbsp; 01</span><h2>Find a place to <em>begin.</em></h2><p>From peaceful lakes to high mountain trails, there’s a different story around every bend.</p></div><Link to="/explore" className="text-link">View all destinations <ArrowUpRight size={17} /></Link></AnimatedContent>
             <div className="home-discovery-controls"><div className="home-region-filters" role="group" aria-label="Filter featured destinations by region">{['All', 'Garhwal', 'Kumaon'].map(region => <button key={region} type="button" aria-pressed={featuredRegion === region} onClick={() => setFeaturedRegion(region)}>{region === 'All' ? 'All regions' : region}</button>)}</div><p role="status">{featuredPlaces.length} featured {featuredPlaces.length === 1 ? 'place' : 'places'}</p></div>
             <div className="place-grid">{featuredPlaces.map(place => <Link className="place-card" key={place.slug} to={`/destinations/${place.slug}`}><div className="place-image"><img src={place.image} alt="" loading="lazy" /><span className="place-number">{place.number} / 03</span><span className="place-arrow"><ArrowUpRight size={18} /></span></div><div className="place-info"><div><small>{place.district} &nbsp; · &nbsp; UTTARAKHAND</small><h3>{place.name}</h3><p>{place.description}</p></div><span>EXPLORE</span></div></Link>)}</div>
           </section>
@@ -63,9 +84,7 @@ export default function Home() {
 
           <section className="journey-section"><div className="journey-inner"><div className="journey-copy"><span className="section-kicker">A JOURNEY THAT’S YOURS &nbsp; / &nbsp; 04</span><h2>A little planning.<br /><em>A lot of possibility.</em></h2><p>Whether you’re dreaming of a weekend away or a longer escape, we’ll help you find a starting point.</p><Link to="/trip-planner" className="journey-button">Start planning <ArrowUpRight size={16} /></Link></div><div className="journey-steps"><Link to="/explore"><span><Compass size={20} /></span><div><small>01 / DISCOVER</small><h3>Find your place</h3><p>Explore mountain towns, trails and peaceful corners.</p></div><ArrowUpRight size={16}/></Link><Link to="/stays"><span><TentTree size={20} /></span><div><small>02 / STAY</small><h3>Make yourself at home</h3><p>Browse places to stay along the way.</p></div><ArrowUpRight size={16}/></Link><Link to="/trip-planner"><span><Route size={20} /></span><div><small>03 / PLAN</small><h3>Make it your own</h3><p>Bring your ideas together, one day at a time.</p></div><ArrowUpRight size={16}/></Link></div></div></section>
 
-          <section className="practical-section"><div className="practical-inner"><div><span className="section-kicker">THE PRACTICAL BITS</span><h2>Ready when you are.</h2><p>Find the essentials to make your mountain journey your own.</p></div><div className="practical-links"><Link to="/stays"><TentTree size={19} /><span><strong>Find a stay</strong><small>Rest a little longer</small></span><ArrowUpRight size={17} /></Link><Link to="/rentals"><Car size={19} /><span><strong>Get around</strong><small>Explore vehicle rentals</small></span><ArrowUpRight size={17} /></Link><Link to="/map"><MapPin size={19} /><span><strong>Open the map</strong><small>See where the road leads</small></span><ArrowUpRight size={17} /></Link></div></div></section>
 
-          <section className="home-final"><span className="section-kicker">COME A LITTLE CLOSER</span><h2>The mountains are<br /><em>waiting for you.</em></h2><p>Find a new perspective in the heart of the Himalayas.</p><Link to="/explore">Explore Uttarakhand <ArrowUpRight size={16} /></Link></section>
         </>}
       </main>
       <Footer />

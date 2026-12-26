@@ -15,6 +15,7 @@ const router = express.Router();
 
 import {
   getAllPartners,
+  approvePartnerProfile,
   deletePartner,
   getPendingListings,
   getListingForAdmin,
@@ -44,6 +45,7 @@ router.delete('/reviews/:id', protect, adminOnly, deleteReviewAdmin);
 
 // Partner Marketplace Verification
 router.get('/partners', protect, adminOnly, getAllPartners);
+router.post('/partners/:id/approve', protect, adminOnly, approvePartnerProfile);
 router.delete('/partners/:id', protect, adminOnly, deletePartner);
 router.get('/listings/pending', protect, adminOnly, getPendingListings);
 router.get('/listings/:id', protect, adminOnly, getListingForAdmin);

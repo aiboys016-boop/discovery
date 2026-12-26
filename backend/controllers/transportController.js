@@ -1,4 +1,5 @@
 import Transport from '../models/Transport.js';
+import { parsePlace, escapeRegex, travelsForward, publicCorridorRecord } from '../services/corridorSearch.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -64,57 +65,28 @@ export const getTransports = async (req, res) => {
   }
 };
 
-/**
- * @desc Query transports for a specific corridor
- * @route GET /api/transports/corridor
- * @access Public
- */
+/** Search informational taxi/shared-jeep corridors in the direction requested.
+ * Results are catalog records, not live availability, quotes or bookings. */
 export const getCorridorTransports = async (req, res) => {
+  const from = parsePlace(req.query.from);
+  const to = parsePlace(req.query.to);
+  if (!from || !to || from.toLocaleLowerCase('en-IN') === to.toLocaleLowerCase('en-IN')) {
+    return res.status(400).json({ success: false, message: 'Enter different origin and destination names (2–80 characters each).' });
+  }
+  const pattern = value => new RegExp(`^${escapeRegex(value)}$`, 'i');
+  const fromMatch = pattern(from), toMatch = pattern(to);
+  const fields = match => ({ $or: [{ 'origin.name': match }, { 'destination.name': match }, { stops: match }] });
   try {
-    const { from, to } = req.query;
-    if (!from || !to) {
-      return res.status(400).json({
-        success: false,
-        message: 'Origin (from) and Destination (to) query parameters are required'
-      });
-    }
-
-    const query = {
-      $or: [
-        {
-          'origin.name': new RegExp(from, 'i'),
-          'destination.name': new RegExp(to, 'i')
-        },
-        {
-          stops: { $all: [new RegExp(from, 'i'), new RegExp(to, 'i')] }
-        }
-      ]
-    };
-
-    let results = await Transport.find(query).lean();
-
-    if (!results || results.length === 0) {
-      const seedData = loadSeedTransports();
-      results = seedData.filter(item => {
-        const matchDirect = new RegExp(from, 'i').test(item.origin.name) && new RegExp(to, 'i').test(item.destination.name);
-        const matchStops = Array.isArray(item.stops) &&
-          item.stops.some(s => new RegExp(from, 'i').test(s)) &&
-          item.stops.some(s => new RegExp(to, 'i').test(s));
-        return matchDirect || matchStops;
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      count: results.length,
-      data: results
-    });
+    // Bound the candidate scan. Direction is verified after retrieval because
+    // a MongoDB $all match cannot establish the order of stops.
+    const candidates = await Transport.find({ mode: { $in: ['Taxi', 'Shared Jeep'] }, $and: [fields(fromMatch), fields(toMatch)] })
+      .select('mode operator origin.name destination.name stops source lastChecked')
+      .limit(201).lean();
+    const truncated = candidates.length > 200;
+    const data = candidates.slice(0, 200).filter(item => travelsForward(item, from, to)).map(publicCorridorRecord);
+    return res.status(200).json({ success: true, count: data.length, data, meta: { informational: true, availability: 'UNKNOWN', truncated, message: 'Catalog information only. No live availability, fare, quote or booking is confirmed.' } });
   } catch (error) {
-    console.error('getCorridorTransports error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to query corridor transports',
-      error: error.message
-    });
+    console.error('getCorridorTransports error:', error.message);
+    return res.status(500).json({ success: false, message: 'Unable to search transport routes right now.' });
   }
 };

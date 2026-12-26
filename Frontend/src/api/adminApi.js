@@ -102,6 +102,11 @@ export const getAllPartners = async () => {
   return response.data;
 };
 
+export const approvePartnerProfile = async (id, reason) => {
+  const response = await api.post(`/admin/partners/${encodeURIComponent(id)}/approve`, { reason });
+  return response.data;
+};
+
 export const getPendingListingsAdmin = async () => {
   const response = await api.get('/admin/listings/pending');
   return response.data;

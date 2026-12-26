@@ -88,29 +88,8 @@ export async function resolveLocationAndDestination({ district, city, locality, 
   };
 }
 
-// Helper to resolve partner profile for a user (with auto-provisioning for platform admin test accounts)
+// Resolve only an existing profile; reads must not create fictional organizations.
 export async function resolvePartnerForUser(user) {
   if (!user) return null;
-  let partner = await Partner.findOne({ user: user._id });
-  if (!partner && (user.role === 'admin' || user.email === 'deepanshukapri4@gmail.com')) {
-    partner = await Partner.findOne({ email: user.email });
-    if (!partner) {
-      partner = await Partner.create({
-        user: user._id,
-        businessName: 'Uttarakhand Tourism Master Partner',
-        legalBusinessName: 'Uttarakhand Tourism Development Board',
-        partnerType: 'Homestay',
-        phone: user.phone || '+91 9876543210',
-        email: user.email,
-        district: 'Dehradun',
-        city: 'Dehradun',
-        address: 'Paryatan Bhawan, Cult Road, Dehradun',
-        description: 'Official partner business and verification test hub.',
-        status: 'APPROVED',
-        verificationStatus: 'VERIFIED',
-        isVerified: true
-      });
-    }
-  }
-  return partner;
+  return Partner.findOne({ user: user._id });
 }
