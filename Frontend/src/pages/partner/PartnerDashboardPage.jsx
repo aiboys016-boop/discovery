@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   getMyPartnerProfile, 
   updateMyPartnerProfile,
-  getPartnerDashboardStats, 
   getMyListings, 
   createListingDraft, 
   updateListing, 
@@ -29,7 +28,7 @@ import {
 } from '../../api/partnerApi';
 import PartnerSidebar from '../../components/partner/PartnerSidebar';
 import PartnerHeader from '../../components/partner/PartnerHeader';
-import OverviewTab from '../../components/partner/tabs/OverviewTab';
+import PartnerOverview from '../../components/partner/tabs/PartnerOverview';
 import ListingsTab from '../../components/partner/tabs/ListingsTab';
 import ListingFormTab from '../../components/partner/tabs/ListingFormTab';
 import BookingsTab from '../../components/partner/tabs/BookingsTab';
@@ -80,8 +79,11 @@ const PartnerDashboardPage = () => {
 
   // Core Data States
   const [partnerProfile, setPartnerProfile] = useState(null);
-  const [dashboardStats, setDashboardStats] = useState(null);
+  const isRentalPartner = partnerProfile?.partnerType === 'VehicleRental';
   const [listings, setListings] = useState([]);
+  const [listingsAvailable, setListingsAvailable] = useState(false);
+  const [auxStatus, setAuxStatus] = useState({});
+  const loadVersion = useRef(0);
   const [bookings, setBookings] = useState([]);
   const [earnings, setEarnings] = useState(null);
   const [expenses, setExpenses] = useState([]);
@@ -107,82 +109,53 @@ const PartnerDashboardPage = () => {
     setPreviewModalOpen(true);
   };
 
-  // Fetch all partner data in parallel
+  // Load the essentials first; slower sections populate independently.
   const loadPartnerData = useCallback(async (isSilent = false) => {
-    if (!isSilent) setIsLoading(true);
-    else setIsRefreshing(true);
+    const version = ++loadVersion.current;
+    const current = () => loadVersion.current === version;
+    if (!isSilent) setIsLoading(true); else setIsRefreshing(true);
     setError(null);
-
+    const tasks = [
+      ['bookings', getPartnerBookings, r => setBookings(r.bookings || r.data || [])],
+      ['earnings', getPartnerEarnings, r => setEarnings(r.earnings || r.data)],
+      ['expenses', getPartnerExpenses, r => setExpenses(r.expenses || r.data || [])],
+      ['analytics', getPartnerAnalytics, r => setAnalytics(r.analytics || r.data)],
+      ['reviews', getPartnerReviews, r => setReviews(r.reviews || r.data || [])],
+      ['settlements', getPartnerSettlements, r => { setSettlements(r.settlements || r.data || []); setSettlementSummary(r.summary || {}); }],
+      ['documents', getPartnerDocuments, r => { setDocuments(r.documents || r.data || []); setExpiringDocsCount(r.expiringIn30Days || 0); }],
+      ['notifications', getPartnerActionItems, r => setActionItems(r.actionItems || r.data || [])]
+    ];
+    setAuxStatus(Object.fromEntries(tasks.map(([name]) => [name, 'loading'])));
+    tasks.forEach(([name, fetcher, apply]) => {
+      Promise.resolve().then(fetcher).then(response => {
+        if (!current()) return;
+        if (response?.success) apply(response);
+        setAuxStatus(previous => ({ ...previous, [name]: response?.success ? 'ready' : 'error' }));
+      }).catch(() => { if (current()) setAuxStatus(previous => ({ ...previous, [name]: 'error' })); });
+    });
     try {
-      const [
-        profileRes,
-        statsRes,
-        listingsRes,
-        bookingsRes,
-        earningsRes,
-        expensesRes,
-        analyticsRes,
-        reviewsRes,
-        settlementsRes,
-        documentsRes,
-        actionsRes
-      ] = await Promise.all([
-        getMyPartnerProfile(),
-        getPartnerDashboardStats(),
-        getMyListings(),
-        getPartnerBookings(),
-        getPartnerEarnings(),
-        getPartnerExpenses(),
-        getPartnerAnalytics(),
-        getPartnerReviews(),
-        getPartnerSettlements().catch(() => ({ success: false })),
-        getPartnerDocuments().catch(() => ({ success: false })),
-        getPartnerActionItems().catch(() => ({ success: false }))
-      ]);
-
+      const [profileRes, listingsRes] = await Promise.all([getMyPartnerProfile(), getMyListings()]);
+      if (!current()) return;
       if (!profileRes?.success && ![401, 404].includes(profileRes?.status)) {
         setError(profileRes?.message || 'Unable to load partner data. Please try again.');
         return;
       }
-      if (profileRes?.status === 401) {
-        setError('AUTH_REQUIRED');
-        return;
-      }
-      if (profileRes?.success) {
-        setPartnerProfile(profileRes.partner || profileRes.data);
-      } else if (profileRes?.status === 404) {
-        setPartnerProfile(null);
-      }
-
-      if (statsRes?.success) setDashboardStats(statsRes.stats || statsRes.data);
-      if (listingsRes?.success) setListings(listingsRes.listings || listingsRes.data || []);
-      if (bookingsRes?.success) setBookings(bookingsRes.bookings || bookingsRes.data || []);
-      if (earningsRes?.success) setEarnings(earningsRes.earnings || earningsRes.data);
-      if (expensesRes?.success) setExpenses(expensesRes.expenses || expensesRes.data || []);
-      if (analyticsRes?.success) setAnalytics(analyticsRes.analytics || analyticsRes.data);
-      if (reviewsRes?.success) setReviews(reviewsRes.reviews || reviewsRes.data || []);
-      if (settlementsRes?.success) {
-        setSettlements(settlementsRes.settlements || settlementsRes.data || []);
-        setSettlementSummary(settlementsRes.summary || {});
-      }
-      if (documentsRes?.success) {
-        setDocuments(documentsRes.documents || documentsRes.data || []);
-        setExpiringDocsCount(documentsRes.expiringIn30Days || 0);
-      }
-      if (actionsRes?.success) {
-        setActionItems(actionsRes.actionItems || actionsRes.data || []);
-      }
+      if (profileRes?.status === 401) { setError('AUTH_REQUIRED'); return; }
+      if (profileRes?.success) setPartnerProfile(profileRes.partner || profileRes.data);
+      else if (profileRes?.status === 404) setPartnerProfile(null);
+      const listingData = listingsRes?.listings || listingsRes?.data;
+      setListingsAvailable(Boolean(listingsRes?.success && Array.isArray(listingData)));
+      if (listingsRes?.success && Array.isArray(listingData)) setListings(listingData);
     } catch (err) {
-      console.error('Failed to load partner dashboard data:', err);
-      setError('Unable to load partner business data. Please check your connection.');
+      if (current()) { setListingsAvailable(false); setError('Unable to load partner business data. Please check your connection.'); }
     } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
+      if (current()) { setIsLoading(false); setIsRefreshing(false); }
     }
   }, []);
 
   useEffect(() => {
     loadPartnerData();
+    return () => { loadVersion.current += 1; };
   }, [loadPartnerData]);
 
   // Handler: Save Listing (Create Draft or Update)
@@ -365,13 +338,15 @@ const PartnerDashboardPage = () => {
       const res = await updateMyPartnerProfile(formData);
       if (res.success) {
         await loadPartnerData(true);
-        alert('Business profile updated successfully.');
+        return true;
       } else {
         alert(res.message || 'Failed to update profile.');
+        return false;
       }
     } catch (err) {
       console.error('Update profile error:', err);
       alert('Failed to update business profile.');
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -408,6 +383,9 @@ const PartnerDashboardPage = () => {
       console.error('Delete document error:', err);
     }
   };
+
+  const sectionStatus = ['availability', 'pricing'].includes(activeTab) ? (listingsAvailable ? 'ready' : 'error') : activeTab === 'earnings' || activeTab === 'settlements' ? ([auxStatus.earnings, auxStatus.settlements].includes('error') ? 'error' : [auxStatus.earnings, auxStatus.settlements].every(status => status === 'ready') ? 'ready' : 'loading') : auxStatus[activeTab];
+  const sectionReady = !sectionStatus || sectionStatus === 'ready';
 
   // Tab Title Map
   const tabTitles = {
@@ -500,7 +478,7 @@ const PartnerDashboardPage = () => {
       <div className="flex-1 flex flex-col min-w-0 lg:pl-72">
         {/* Top Header with Dual CTAs: View Public Profile + Add Service */}
         <PartnerHeader
-          title={tabTitles[activeTab] || 'Partner Hub'}
+          title={activeTab === 'listings' ? 'My listings' : activeTab === 'add-listing' ? (editingListing ? 'Edit listing' : 'Add a listing') : tabTitles[activeTab] || 'Partner Hub'}
           partnerProfile={partnerProfile}
           onMenuClick={() => setSidebarOpen(true)}
           onAddListingClick={() => {
@@ -547,22 +525,14 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 1: Overview (Home Command Center) */}
-          {activeTab === 'overview' && (
-            <OverviewTab
-              dashboardStats={dashboardStats}
-              partnerProfile={partnerProfile}
-              actionItems={actionItems}
-              onNavigateTab={(tab) => {
-                if (tab === 'add-listing') setEditingListing(null);
-                handleTabChange(tab);
-              }}
-              onViewPublicProfile={() => handleOpenPreview(null)}
-            />
-          )}
+          {activeTab === 'overview' && <PartnerOverview partnerProfile={partnerProfile} listings={listings} listingsAvailable={listingsAvailable} onNavigateTab={handleTabChange} />}
 
           {/* TAB 2: My Services */}
           {activeTab === 'listings' && (
             <ListingsTab
+              isRentalPartner={isRentalPartner}
+              listingsAvailable={listingsAvailable}
+              onRetry={() => loadPartnerData(true)}
               listings={listings}
               onAddListing={() => {
                 setEditingListing(null);
@@ -584,6 +554,7 @@ const PartnerDashboardPage = () => {
           {/* TAB 3: Add / Edit Service Form */}
           {activeTab === 'add-listing' && (
             <ListingFormTab
+              isRentalPartner={isRentalPartner}
               initialData={editingListing}
               onSave={handleSaveListing}
               onCancel={() => {
@@ -594,8 +565,11 @@ const PartnerDashboardPage = () => {
             />
           )}
 
+          {sectionStatus === 'loading' && <div role="status" className="rounded-2xl bg-white border border-stone-200 p-6 text-sm text-stone-600">Loading this section…</div>}
+          {sectionStatus === 'error' && <div role="alert" className="rounded-2xl bg-white border border-stone-200 p-6 text-sm text-stone-700"><p>We couldn't load this section.</p><button type="button" onClick={() => loadPartnerData(true)} className="mt-3 min-h-11 px-4 rounded-xl bg-[#0f3d2e] text-white font-bold">Try again</button></div>}
+
           {/* TAB 4: Bookings */}
-          {activeTab === 'bookings' && (
+          {activeTab === 'bookings' && sectionReady && (
             <BookingsTab
               bookings={bookings}
               onUpdateStatus={handleUpdateBookingStatus}
@@ -604,7 +578,7 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 5: Availability */}
-          {activeTab === 'availability' && (
+          {activeTab === 'availability' && sectionReady && (
             <AvailabilityTab
               listings={listings}
               onUpdateAvailability={handleUpdateAvailability}
@@ -613,7 +587,7 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 6: Pricing */}
-          {activeTab === 'pricing' && (
+          {activeTab === 'pricing' && sectionReady && (
             <PricingTab
               listings={listings}
               onUpdatePricing={handleUpdatePricing}
@@ -622,7 +596,7 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 7: Earnings & Settlements */}
-          {activeTab === 'earnings' && (
+          {activeTab === 'earnings' && sectionReady && (
             <EarningsTab 
               earningsData={earnings} 
               settlements={settlements}
@@ -630,7 +604,7 @@ const PartnerDashboardPage = () => {
             />
           )}
 
-          {activeTab === 'settlements' && (
+          {activeTab === 'settlements' && sectionReady && (
             <EarningsTab
               earningsData={earnings}
               settlements={settlements}
@@ -639,7 +613,7 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 8: Expenses & P&L */}
-          {activeTab === 'expenses' && (
+          {activeTab === 'expenses' && sectionReady && (
             <ExpensesTab
               expenses={expenses}
               listings={listings}
@@ -651,12 +625,12 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 9: Analytics */}
-          {activeTab === 'analytics' && (
+          {activeTab === 'analytics' && sectionReady && (
             <AnalyticsTab analyticsData={analytics} />
           )}
 
           {/* TAB 10: Reviews */}
-          {activeTab === 'reviews' && (
+          {activeTab === 'reviews' && sectionReady && (
             <ReviewsTab
               reviews={reviews}
               onReplyReview={handleReplyReview}
@@ -673,7 +647,7 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 12: Documents */}
-          {activeTab === 'documents' && (
+          {activeTab === 'documents' && sectionReady && (
             <DocumentsTab
               documents={documents}
               expiringCount={expiringDocsCount}
@@ -693,7 +667,7 @@ const PartnerDashboardPage = () => {
           )}
 
           {/* TAB 14: Action Notifications */}
-          {activeTab === 'notifications' && (
+          {activeTab === 'notifications' && sectionReady && (
             <NotificationsTab
               actionItems={actionItems}
               bookings={bookings}
@@ -734,7 +708,7 @@ const PartnerDashboardPage = () => {
             }`}
           >
             <span className="text-lg">📦</span>
-            <span className="text-[10px]">Services</span>
+            <span className="text-[10px]">Listings</span>
           </button>
 
           <button

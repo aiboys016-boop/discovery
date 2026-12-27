@@ -27,33 +27,40 @@ import {
   getVerificationLogs
 } from '../controllers/adminVerificationController.js';
 
-router.get('/stats', protect, adminOnly, getAdminStats);
-router.get('/bookings', protect, adminOnly, getAllBookings);
-router.patch('/bookings/:id/status', protect, adminOnly, updateBookingStatus);
-router.delete('/bookings/:id', protect, adminOnly, deleteBooking);
+// Guard the whole admin router, including routes added in the future.
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+router.use(protect, adminOnly);
+
+router.get('/stats', getAdminStats);
+router.get('/bookings', getAllBookings);
+router.patch('/bookings/:id/status', updateBookingStatus);
+router.delete('/bookings/:id', deleteBooking);
 
 // Users
-router.get('/users', protect, adminOnly, getAllUsers);
-router.patch('/users/:id/role', protect, adminOnly, updateUserRole);
-router.delete('/users/:id', protect, adminOnly, deleteUser);
+router.get('/users', getAllUsers);
+router.patch('/users/:id/role', updateUserRole);
+router.delete('/users/:id', deleteUser);
 
 
 // Reviews
-router.get('/reviews', protect, adminOnly, getAllReviewsAdmin);
-router.patch('/reviews/:id/status', protect, adminOnly, updateReviewStatusAdmin);
-router.delete('/reviews/:id', protect, adminOnly, deleteReviewAdmin);
+router.get('/reviews', getAllReviewsAdmin);
+router.patch('/reviews/:id/status', updateReviewStatusAdmin);
+router.delete('/reviews/:id', deleteReviewAdmin);
 
 // Partner Marketplace Verification
-router.get('/partners', protect, adminOnly, getAllPartners);
-router.post('/partners/:id/approve', protect, adminOnly, approvePartnerProfile);
-router.delete('/partners/:id', protect, adminOnly, deletePartner);
-router.get('/listings/pending', protect, adminOnly, getPendingListings);
-router.get('/listings/:id', protect, adminOnly, getListingForAdmin);
-router.post('/listings/:id/verify', protect, adminOnly, verifyListing);
-router.post('/listings/:id/activate', protect, adminOnly, activateListing);
-router.post('/listings/:id/reject', protect, adminOnly, rejectListing);
-router.post('/listings/:id/suspend', protect, adminOnly, suspendListing);
-router.post('/listings/:id/revoke', protect, adminOnly, revokeListing);
-router.get('/verification-logs', protect, adminOnly, getVerificationLogs);
+router.get('/partners', getAllPartners);
+router.post('/partners/:id/approve', approvePartnerProfile);
+router.delete('/partners/:id', deletePartner);
+router.get('/listings/pending', getPendingListings);
+router.get('/listings/:id', getListingForAdmin);
+router.post('/listings/:id/verify', verifyListing);
+router.post('/listings/:id/activate', activateListing);
+router.post('/listings/:id/reject', rejectListing);
+router.post('/listings/:id/suspend', suspendListing);
+router.post('/listings/:id/revoke', revokeListing);
+router.get('/verification-logs', getVerificationLogs);
 
 export default router;

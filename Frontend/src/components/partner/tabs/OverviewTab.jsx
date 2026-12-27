@@ -287,7 +287,7 @@ const OverviewTab = ({
                   <span className="text-[11px] text-stone-400">Customer Rating</span>
                   <p className="font-bold text-stone-800 text-sm mt-0.5 flex items-center gap-1">
                     <Star size={13} className="text-amber-500 fill-amber-500" />
-                    <span>4.9 / 5.0</span>
+                    <span>Not available</span>
                   </p>
                 </div>
               </div>

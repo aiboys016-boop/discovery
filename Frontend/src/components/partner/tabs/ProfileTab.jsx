@@ -22,12 +22,10 @@ const ProfileTab = ({
 }) => {
   const [form, setForm] = useState({
     businessName: partnerProfile?.businessName || '',
-    businessType: partnerProfile?.businessType || 'Bike & Fleet Rentals',
     phone: partnerProfile?.phone || '',
     city: partnerProfile?.city || '',
     address: partnerProfile?.address || '',
-    gstNumber: partnerProfile?.gstNumber || '',
-    operatingHours: partnerProfile?.operatingHours || '07:00 AM - 09:00 PM',
+    operatingHours: partnerProfile?.operatingHours || '',
     pickupInformation: partnerProfile?.pickupInformation || '',
     description: partnerProfile?.description || '',
   });
@@ -36,9 +34,8 @@ const ProfileTab = ({
 
   const handleSave = async (e) => {
     e.preventDefault();
-    await onUpdateProfile(form);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    const saved = await onUpdateProfile(form);
+    if (saved) { setSavedSuccess(true); setTimeout(() => setSavedSuccess(false), 3000); }
   };
 
   const getStatusBadge = (status) => {
@@ -51,7 +48,7 @@ const ProfileTab = ({
             <div className="text-xs">
               <span className="font-bold text-sm">Verified Discovery Uttarakhand Business Partner</span>
               <p className="mt-0.5 text-emerald-800">
-                Your business credentials have been audited and approved by the platform administration. Your verified listings are visible to tourists across Uttarakhand.
+                Your business profile is marked verified. Individual listings have separate review and activation statuses.
               </p>
             </div>
           </div>
@@ -88,7 +85,7 @@ const ProfileTab = ({
               <div className="text-xs">
                 <span className="font-bold text-sm">Account Status: Draft</span>
                 <p className="mt-0.5 text-gray-600">
-                  Submit your business profile and government license for official platform verification to activate live bookings.
+                  Complete your business details and follow the review process. Booking availability depends on the service.
                 </p>
               </div>
             </div>
@@ -117,7 +114,7 @@ const ProfileTab = ({
         <div className="flex items-center justify-between pb-4 border-b border-gray-100">
           <div>
             <h3 className="text-base font-bold text-gray-900">Business Profile & Credentials</h3>
-            <p className="text-xs text-gray-500 mt-0.5">Official information displayed to tourists on booking confirmations and invoices</p>
+            <p className="text-xs text-gray-500 mt-0.5">Keep your business information up to date.</p>
           </div>
           {savedSuccess && (
             <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 flex items-center gap-1">
@@ -138,16 +135,6 @@ const ProfileTab = ({
             />
           </div>
 
-          <div>
-            <label className="block font-semibold text-gray-700 mb-1">Business Operating Type</label>
-            <input
-              type="text"
-              value={form.businessType}
-              onChange={(e) => setForm({ ...form, businessType: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm"
-              placeholder="e.g. Motorcycle Rentals & Mountain Fleets"
-            />
-          </div>
 
           <div>
             <label className="block font-semibold text-gray-700 mb-1">Contact Phone / WhatsApp *</label>
@@ -184,16 +171,6 @@ const ProfileTab = ({
             />
           </div>
 
-          <div>
-            <label className="block font-semibold text-gray-700 mb-1">Trade License / GSTIN</label>
-            <input
-              type="text"
-              value={form.gstNumber}
-              onChange={(e) => setForm({ ...form, gstNumber: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-mono"
-              placeholder="05AAAAA0000A1Z5"
-            />
-          </div>
 
           <div>
             <label className="block font-semibold text-gray-700 mb-1">Operating Hours</label>

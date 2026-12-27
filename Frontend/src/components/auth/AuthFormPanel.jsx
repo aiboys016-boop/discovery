@@ -3,7 +3,6 @@ import {
   Compass, Briefcase, Home, Car, User, Mail, Phone, Crosshair,
   MapPin, KeyRound, Eye, EyeOff, Loader2, ArrowRight, ShieldCheck
 } from 'lucide-react';
-import { GoogleIcon } from './AuthStepPanels';
 
 export default function AuthFormPanel({
   accountMode,
@@ -13,7 +12,6 @@ export default function AuthFormPanel({
   isPartner,
   isRegister,
   submitting,
-  handleGoogleAuth,
   handleSubmit,
   fullName,
   setFullName,
@@ -44,7 +42,7 @@ export default function AuthFormPanel({
   return (
     <>
       {/* Segmented Mode Switcher: Traveler vs Partner Hub */}
-      <div className="p-1 bg-stone-100 rounded-2xl flex items-center gap-1 border border-stone-200/80 mb-5">
+      {isRegister && <div className="p-1 bg-stone-100 rounded-2xl flex items-center gap-1 border border-stone-200/80 mb-5">
         <button
           type="button"
           onClick={() => {
@@ -78,8 +76,9 @@ export default function AuthFormPanel({
         </button>
       </div>
 
+      }
       {/* Partner Sub-Category Selection */}
-      {isPartner && (
+      {isRegister && isPartner && (
         <div className="mb-4 p-3 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 animate-in fade-in duration-150">
           <span className="block text-[10px] font-black uppercase tracking-wider text-emerald-900 mb-2">
             Select Business Category:
@@ -111,27 +110,6 @@ export default function AuthFormPanel({
           </div>
         </div>
       )}
-
-      {/* Google SSO Button */}
-      <button
-        type="button"
-        onClick={handleGoogleAuth}
-        disabled
-        title="Google sign-in is temporarily unavailable"
-        className="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-stone-50 border border-stone-200/90 rounded-xl py-2.5 px-4 text-xs sm:text-sm font-bold text-slate-700 transition duration-150 shadow-2xs hover:border-stone-300 cursor-pointer disabled:opacity-50 whitespace-nowrap"
-      >
-        <GoogleIcon />
-        <span>Google sign-in temporarily unavailable</span>
-      </button>
-
-      {/* Divider */}
-      <div className="flex items-center gap-3 my-4">
-        <div className="flex-grow border-t border-stone-200" />
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-          or with email
-        </span>
-        <div className="flex-grow border-t border-stone-200" />
-      </div>
 
       {/* Standard Auth Form */}
       <form className="space-y-3.5" onSubmit={handleSubmit}>
@@ -247,7 +225,7 @@ export default function AuthFormPanel({
         {!isRegister && (
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1" htmlFor="identity">
-              {isPartner ? 'Partner Email or Mobile' : 'Email or Mobile Number'}
+              Email or mobile number
             </label>
             <div className="relative">
               <input
@@ -258,7 +236,7 @@ export default function AuthFormPanel({
                 autoComplete="off"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={isPartner ? 'partner@business.com or +91 98765 43210' : 'name@example.com or +91 98765 43210'}
+                placeholder="Email or mobile number"
                 className="w-full bg-stone-50 text-slate-900 text-sm font-medium border border-stone-200 focus:bg-white focus:border-[#0f3d2e] focus:ring-2 focus:ring-[#0f3d2e]/20 rounded-xl pl-10 pr-3 py-2.5 placeholder:text-slate-400 focus:outline-none transition"
               />
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -357,7 +335,7 @@ export default function AuthFormPanel({
               <span>
                 {isRegister
                   ? (isPartner ? 'Register Partner Portal' : 'Register & Verify')
-                  : (isPartner ? 'Sign In to Partner Portal' : 'Sign In to Account')}
+                  : 'Sign in'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </>

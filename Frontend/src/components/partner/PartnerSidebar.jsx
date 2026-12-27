@@ -38,7 +38,7 @@ const PartnerSidebar = ({ activeTab, setActiveTab, partnerProfile, isOpen, onClo
     { id: 'profile', label: 'My Business', icon: Building2 },
     { 
       id: 'listings', 
-      label: isTransport ? 'My Fleet & Services' : 'My Services', 
+      label: 'My listings',
       icon: isTransport ? Car : Layers 
     },
     { id: 'bookings', label: 'Bookings', icon: CalendarCheck },
@@ -147,7 +147,7 @@ const PartnerSidebar = ({ activeTab, setActiveTab, partnerProfile, isOpen, onClo
             className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#0f3d2e] hover:bg-[#144c3a] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
           >
             <PlusCircle size={15} />
-            <span>+ Add Service</span>
+            <span>Add listing</span>
           </button>
         </div>
 

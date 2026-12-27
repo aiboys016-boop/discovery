@@ -67,3 +67,29 @@
  .rentals-results nav[aria-label="Pagination Navigation"]>div{flex-wrap:wrap;justify-content:center;max-width:100%}
  .rentals-results nav[aria-label="Pagination Navigation"] button{min-width:44px;min-height:44px}
 }
+/* Put the useful contact action before optional detail. */
+.rental-confirmation-note{margin:0 0 16px;color:#637b68;font-size:12px;line-height:1.5}.rental-more-info{margin-top:20px;border-top:1px solid #e2ebe1;padding-top:15px;color:#315d3e}.rental-more-info summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;font-weight:750;list-style:none}.rental-more-info summary::-webkit-details-marker{display:none}.rental-more-info summary::after{content:'+';margin-left:auto;font-size:21px;font-weight:400}.rental-more-info[open] summary::after{content:'−'}.rental-more-info summary:focus-visible{outline:3px solid #b7814e;outline-offset:3px}.rental-more-info .rentals-info-note{margin-bottom:0}
+
+/* Distinct service choices without inventing taxi supply. */
+.rental-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#e3ebe0;border:1px solid #d2dfd1;border-radius:12px;padding:6px;margin-bottom:12px;box-shadow:0 12px 28px #26422e10}
+.rental-mode-switch button{min-height:66px;text-align:left;padding:12px 18px;border:0;border-radius:8px;background:transparent;color:#54705a;cursor:pointer}
+.rental-mode-switch button.is-selected{background:#fff;color:#174a34;box-shadow:0 3px 12px #254d3514}
+.rental-mode-switch strong,.rental-mode-switch span{display:block}.rental-mode-switch strong{font-size:14px}.rental-mode-switch span{font-size:11px;margin-top:4px;line-height:1.35}
+.rental-filter-details{margin:12px 0 18px;border:1px solid #e1e9de;border-radius:8px;background:#fff}.rental-filter-details>summary{min-height:48px;display:flex;gap:9px;align-items:center;padding:0 16px;cursor:pointer;font-size:12px;font-weight:700;list-style:none}.rental-filter-details>summary::-webkit-details-marker{display:none}.rental-filter-details>summary::after{content:'+';margin-left:auto;font-size:19px}.rental-filter-details[open]>summary::after{content:'−'}.rental-filter-details .rentals-toolbar{margin:0;border:0;border-top:1px solid #e1e9de;border-radius:0}
+.rental-taxi-empty{max-width:720px;margin:0 auto;padding:54px 32px;text-align:center;background:#edf3e9;border-radius:12px}.rental-taxi-empty .rentals-overline{justify-content:center}.rental-taxi-empty h2{font:400 clamp(32px,4vw,48px)/1.1 Georgia,serif;margin:14px 0;color:#234d36}.rental-taxi-empty h2 em{color:#779376}.rental-taxi-empty p:not(.rentals-overline){color:#657c69;line-height:1.7;font-size:14px}.rental-taxi-empty button{display:inline-flex;align-items:center;gap:12px;margin-top:12px;background:#194b37;color:#fff;border:0;border-radius:5px;padding:14px 18px;cursor:pointer}
+@media(max-width:640px){.rental-mode-switch button{padding:12px 10px;min-height:70px}.rental-mode-switch strong{font-size:12px}.rental-mode-switch span{font-size:10px}.rental-taxi-empty{padding:38px 20px}.rentals-grid .rentals-card-image{aspect-ratio:2/1}.rentals-hero-inner{padding-top:25px;padding-bottom:56px;gap:14px}.rentals-hero-image{height:135px}.rentals-hero-copy h1{font-size:clamp(36px,10vw,44px);margin:12px 0}.rentals-search-wrap{margin-top:-28px}}
+
+/* A simple enquiry plan: dates are informational until providers confirm. */
+.rentals-search{flex-wrap:wrap}
+.rental-date-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1 1 290px;min-width:0}
+.rental-date-fields label{display:flex;flex-direction:column;gap:4px;padding:7px 10px;border:1px solid #dce7db;border-radius:6px;color:#64806b;font-size:10px;font-weight:700;min-width:0}
+.rental-date-fields label:focus-within{border-color:#4e8060;box-shadow:0 0 0 3px #7ca88730}
+.rental-date-fields input{min-width:0;width:100%;border:0;background:transparent;color:#244d37;font:inherit;font-size:13px;outline:0}
+.rental-dates-note{margin:8px 3px 0;color:#617a67;font-size:11px;line-height:1.5}
+.rental-trip-summary{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;background:#eff4eb;border-radius:6px;padding:12px 14px;margin:0 0 14px;font-size:12px;color:#315d3e}.rental-trip-summary span{text-align:right}.rental-trip-summary small{grid-column:1/-1;color:#657d6b;line-height:1.4}
+@media(max-width:640px){.rental-date-fields{grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.rental-date-fields label{min-height:62px;padding:8px}.rental-date-fields input{font-size:16px}.rental-dates-note{font-size:11px}}
+@media(min-width:641px){.rentals-search-field{flex:1 1 200px;min-width:180px}}
+
+/* Let the vehicle and provider lead, with secondary information kept short. */
+.rentals-card{overflow:hidden}.rentals-card-body{display:flex;flex-direction:column;gap:0}.rentals-card-location{margin-bottom:6px}.rentals-card-body h3{line-height:1.22;margin:0 0 5px}.rentals-card-provider{line-height:1.45;margin:0 0 10px}.rentals-card-meta{margin:0 0 14px}.rentals-card-footer{margin-top:auto}.rentals-card-footer small{line-height:1.35}.rentals-image-note{max-width:calc(100% - 20px);line-height:1.3}
+@media(max-width:640px){.rentals-card-body{padding:15px 16px}.rentals-card-footer button{white-space:nowrap}.rentals-card-footer small{font-size:10px}}

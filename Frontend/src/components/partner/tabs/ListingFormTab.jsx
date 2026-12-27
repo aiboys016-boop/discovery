@@ -47,7 +47,8 @@ const STEPS = [
 ];
 
 const ListingFormTab = ({ 
-  initialData = null, 
+  initialData = null,
+  isRentalPartner = false,
   onSave, 
   onCancel, 
   isSubmitting 
@@ -58,7 +59,7 @@ const ListingFormTab = ({
 
   // Initial category resolver
   const getInitialCat = () => {
-    if (!initialData) return 'stays';
+    if (!initialData) return '';
     if (initialData.category === 'bike_rental' || initialData.category === 'scooty_rental') return 'bike_rental';
     if (initialData.category === 'car_rental' || initialData.category === 'rentals') return 'car_rental';
     if (initialData.category === 'guides' || initialData.listingType === 'Guide') return 'guides';
@@ -71,7 +72,7 @@ const ListingFormTab = ({
   const [category, setCategory] = useState(getInitialCat);
   const [title, setTitle] = useState(initialData?.title || '');
   const [description, setDescription] = useState(initialData?.description || '');
-  const [district, setDistrict] = useState(initialData?.district || 'Dehradun');
+  const [district, setDistrict] = useState(initialData?.district || '');
   const [city, setCity] = useState(initialData?.city || '');
   const [locality, setLocality] = useState(initialData?.locality || '');
   const [address, setAddress] = useState(initialData?.location?.address || initialData?.address || '');
@@ -85,7 +86,7 @@ const ListingFormTab = ({
   const [price, setPrice] = useState(
     initialData?.pricingDetails?.pricePerDay || initialData?.pricing?.amount || initialData?.price || ''
   );
-  const currentCatObj = categories.find(c => c.id === category) || categories[0];
+  const currentCatObj = categories.find(c => c.id === category) || (isRentalPartner ? categories[1] : categories[0]);
   const [unit, setUnit] = useState(initialData?.pricing?.unit || currentCatObj.defaultUnit);
   const [securityDeposit, setSecurityDeposit] = useState(initialData?.pricingDetails?.securityDeposit || 0);
 
@@ -132,6 +133,10 @@ const ListingFormTab = ({
     } else if (currentStep === 2) {
       if (!title.trim()) {
         setStepError('Please enter a service or property name.');
+        return false;
+      }
+      if (!district) {
+        setStepError('Please select a district.');
         return false;
       }
       if (!city.trim()) {
@@ -209,7 +214,7 @@ const ListingFormTab = ({
           className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 transition-colors"
         >
           <ArrowLeft size={15} />
-          <span>Back to Services</span>
+          <span>Back to listings</span>
         </button>
         <span className="text-xs font-bold text-stone-400">
           Step {currentStep} of 6
@@ -226,7 +231,7 @@ const ListingFormTab = ({
               <React.Fragment key={step.number}>
                 <button
                   onClick={() => {
-                    if (step.number < currentStep || validateCurrentStep()) {
+                    if (step.number < currentStep) {
                       setCurrentStep(step.number);
                     }
                   }}
@@ -268,18 +273,19 @@ const ListingFormTab = ({
         {currentStep === 1 && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-bold text-stone-900">What service do you offer?</h3>
-              <p className="text-xs text-stone-500 mt-0.5">Select the type of tourism service you operate in Uttarakhand.</p>
+              <h3 className="text-base font-bold text-stone-900">What are you listing?</h3>
+              <p className="text-xs text-stone-500 mt-0.5">Choose the category that best fits your listing.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              {categories.map((cat) => {
+              {(isRentalPartner && !initialData ? [...categories].sort((a, b) => Number(!['car_rental', 'bike_rental'].includes(a.id)) - Number(!['car_rental', 'bike_rental'].includes(b.id))) : categories).map((cat) => {
                 const Icon = cat.icon;
                 const isSelected = category === cat.id;
                 return (
                   <button
                     type="button"
                     key={cat.id}
+                    aria-pressed={isSelected}
                     onClick={() => {
                       setCategory(cat.id);
                       setUnit(cat.defaultUnit);
@@ -296,7 +302,7 @@ const ListingFormTab = ({
                       <Icon size={20} />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-stone-900">{cat.name}</h4>
+                      <h4 className="text-sm font-bold text-stone-900">{isRentalPartner && cat.id === "car_rental" ? "Car / SUV" : cat.name}</h4>
                       <p className="text-xs text-stone-500 mt-0.5 leading-snug">{cat.hint}</p>
                     </div>
                   </button>
@@ -316,24 +322,27 @@ const ListingFormTab = ({
 
             <div className="space-y-3 pt-2 text-xs">
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Service / Property Name *</label>
+                <label htmlFor="listing-title" className="block font-bold text-stone-700 mb-1">{currentCatObj.type === 'Rental' ? 'Vehicle name *' : 'Listing name *'}</label>
                 <input
+                  id="listing-title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Himalayan Riverside Homestay, Royal Enfield 350 Classic..."
+                  placeholder={currentCatObj.type === "Rental" ? "e.g. Honda Activa 6G" : "e.g. Himalayan Riverside Homestay"}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">District *</label>
+                  <label htmlFor="listing-district" className="block font-bold text-stone-700 mb-1">District *</label>
                   <select
+                    id="listing-district"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs bg-white"
                   >
+                    <option value="" disabled>Choose a district</option>
                     {uttarakhandDistricts.map(d => (
                       <option key={d} value={d}>{d}</option>
                     ))}
@@ -341,8 +350,9 @@ const ListingFormTab = ({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">City / Town *</label>
+                  <label htmlFor="listing-city" className="block font-bold text-stone-700 mb-1">{currentCatObj.type === "Rental" ? "Pickup city / town *" : "City / town *"}</label>
                   <input
+                    id="listing-city"
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
@@ -382,7 +392,7 @@ const ListingFormTab = ({
           <div className="space-y-4">
             <div>
               <h3 className="text-base font-bold text-stone-900">Photos</h3>
-              <p className="text-xs text-stone-500 mt-0.5">High quality photos increase booking chances by up to 80%.</p>
+              <p className="text-xs text-stone-500 mt-0.5">Add clear photos of the actual vehicle or service. Upload availability depends on the environment.</p>
             </div>
 
             {/* Upload Area */}
@@ -436,7 +446,7 @@ const ListingFormTab = ({
         {currentStep === 4 && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-base font-bold text-stone-900">Pricing Matrix</h3>
+              <h3 className="text-base font-bold text-stone-900">Pricing</h3>
               <p className="text-xs text-stone-500 mt-0.5">Set a clear tariff for travelers without hidden charges.</p>
             </div>
 
@@ -560,7 +570,7 @@ const ListingFormTab = ({
             <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
               <p className="font-semibold">What happens next?</p>
               <p className="text-[11px] text-emerald-800 mt-0.5">
-                Saving as draft keeps it private for further edits. Submitting sends it to our admin team for verification so it can go live across Discovery Uttarakhand.
+                A draft stays private. Submitting sends it for review; approval and activation are separate. Online rental booking is not available yet.
               </p>
             </div>
           </div>

@@ -54,13 +54,13 @@ const STATUS_EXPLANATIONS = {
     title: 'Live on Discovery Uttarakhand',
     badge: 'Live ✓',
     color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    description: 'Your service is verified and visible to tourists across the state. Travelers can discover and book it immediately.'
+    description: 'This listing is active. Rental availability and bookings must be confirmed separately.'
   },
   VERIFIED: {
     title: 'Verified',
     badge: 'Verified ✓',
     color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    description: 'Admin verification approved. Your service is ready to receive traveler reservations.'
+    description: 'Review approved. Activation and booking availability are separate.'
   },
   PENDING_VERIFICATION: {
     title: 'Under Review',
@@ -88,7 +88,9 @@ const STATUS_EXPLANATIONS = {
   }
 };
 
-const ListingsTab = ({ 
+const ListingsTab = ({
+  listingsAvailable = true,
+  onRetry,
   listings = [], 
   onAddListing, 
   onEditListing, 
@@ -137,9 +139,9 @@ const ListingsTab = ({
       {/* Header and Add Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-black text-slate-900 tracking-tight">My Services</h2>
+          <h2 className="text-xl font-black text-slate-900 tracking-tight">My listings</h2>
           <p className="text-xs text-stone-500 mt-0.5">
-            Operational control of your rooms, fleet vehicles, transport routes &amp; treks
+            Manage all your listings and check their review status.
           </p>
         </div>
 
@@ -148,7 +150,7 @@ const ListingsTab = ({
           className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f3d2e] hover:bg-[#144c3a] text-white text-xs font-bold shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
         >
           <Plus size={16} />
-          <span>+ Add Service</span>
+          <span>Add listing</span>
         </button>
       </div>
 
@@ -191,20 +193,20 @@ const ListingsTab = ({
       </div>
 
       {/* Services Grid */}
-      {filteredListings.length === 0 ? (
+      {!listingsAvailable ? <div role="alert" className="bg-white rounded-3xl border border-stone-200 p-8 text-center"><h3 className="font-bold text-stone-900">Listings unavailable</h3><p className="text-sm text-stone-600 mt-2">We couldn't load your listings. Please try again.</p><button type="button" onClick={onRetry} className="mt-4 min-h-11 px-4 rounded-xl bg-[#0f3d2e] text-white font-bold text-sm">Try again</button></div> : filteredListings.length === 0 ? (
         <div className="bg-white rounded-3xl border border-stone-200 p-12 text-center shadow-xs">
           <Layers size={36} className="text-stone-300 mx-auto mb-3" />
-          <h3 className="text-sm font-bold text-slate-800">No Services Found</h3>
+          <h3 className="text-base font-bold text-slate-800">No listings found</h3>
           <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">
             {searchQuery 
               ? 'No services match your search query.' 
-              : 'You have not added any services in this category yet. Click "+ Add Service" to publish your first offering.'}
+              : 'Add a listing to start a draft. Listings need review before publication.'}
           </p>
           <button
             onClick={onAddListing}
             className="mt-4 px-4 py-2.5 rounded-xl bg-[#0f3d2e] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <Plus size={14} /> <span>+ Add Service</span>
+            <Plus size={14} /> <span>Add listing</span>
           </button>
         </div>
       ) : (

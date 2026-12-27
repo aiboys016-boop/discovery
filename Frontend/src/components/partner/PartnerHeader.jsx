@@ -79,7 +79,7 @@ const PartnerHeader = ({
             className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#0f3d2e] hover:bg-[#144c3a] text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer whitespace-nowrap"
           >
             <Plus size={15} />
-            <span>+ Add Service</span>
+            <span>Add listing</span>
           </button>
         </div>
       </div>

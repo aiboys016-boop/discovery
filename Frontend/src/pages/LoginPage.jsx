@@ -145,7 +145,7 @@ export default function LoginPage({ initialMode = 'traveler' }) {
   const redirectParam = searchParams.get('redirect');
   const from = location.state?.from;
   const candidateRedirect = redirectParam || (from?.pathname ? `${from.pathname}${from.search || ''}${from.hash || ''}` : '');
-  const redirectPath = candidateRedirect && /^\/(?!\/)/.test(candidateRedirect) ? candidateRedirect : (isPartner ? '/partner' : '/profile');
+  const redirectPath = candidateRedirect && /^\/(?!\/)/.test(candidateRedirect) ? candidateRedirect : '/profile';
 
   // Real Google OAuth 2.0 & One-Tap Authentication Handler
   const handleGoogleAuth = async () => {
@@ -556,7 +556,7 @@ export default function LoginPage({ initialMode = 'traveler' }) {
                   ? 'Set New Password'
                   : isRegister 
                   ? (isPartner ? 'Partner Onboarding' : 'Create Yatri Account') 
-                  : (isPartner ? 'Partner sign in' : 'Welcome back')}
+                  : 'Welcome back'}
               </h1>
 
               <p className="text-xs text-slate-500 mt-1 font-medium max-w-xs">
@@ -566,13 +566,10 @@ export default function LoginPage({ initialMode = 'traveler' }) {
                   ? 'Enter your registered email to receive a password reset code.'
                   : authStep === 'reset_password'
                   ? 'Enter the code and create a secure new password.'
-                  : isPartner 
-                  ? 'Manage your homestays, rental fleet, and guest bookings.' 
-                  : 'Sign in to access your account and explore Uttarakhand.'}
+                  : isRegister ? 'Create an account to get started.' : 'One sign-in for travelers, partners and admins.'}
               </p>
             </div>
 
-            {authStep === 'auth' && !isRegister && <p className="mb-4 rounded-xl bg-stone-50 border border-stone-200 px-4 py-3 text-xs leading-relaxed text-stone-600">Travelers and administrators sign in here. Select Partner below for a partner account. Admin access requires an authorized admin account.</p>}
 
             {/* Success / Error Banners */}
             {successNotice && (

@@ -84,3 +84,21 @@ test('partner approval route rejects anonymous and non-admin requests', async ()
     }
   } finally { await new Promise(resolve => instance.close(resolve)); }
 });
+
+test('all registered admin routes reject anonymous and non-admin callers without caching', async () => {
+  const { default: adminRoutes } = await import('../routes/adminRoutes.js');
+  const fixture = express(); fixture.use(express.json()); fixture.use('/api/admin', adminRoutes);
+  const instance = await new Promise(resolve => { const s = fixture.listen(0, '127.0.0.1', () => resolve(s)); });
+  const base = `http://127.0.0.1:${instance.address().port}/api/admin`;
+  const id = '507f1f77bcf86cd799439011';
+  const routes = [['GET','/stats'],['GET','/bookings'],['PATCH',`/bookings/${id}/status`],['DELETE',`/bookings/${id}`],['GET','/users'],['PATCH',`/users/${id}/role`],['DELETE',`/users/${id}`],['GET','/reviews'],['PATCH',`/reviews/${id}/status`],['DELETE',`/reviews/${id}`],['GET','/partners'],['POST',`/partners/${id}/approve`],['DELETE',`/partners/${id}`],['GET','/listings/pending'],['GET',`/listings/${id}`], ...['verify','activate','reject','suspend','revoke'].map(action => ['POST',`/listings/${id}/${action}`]),['GET','/verification-logs']];
+  try {
+    for (const [method, path] of routes) {
+      for (const [auth, expected] of [[undefined,401],[token('u'),403],[token('p'),403],[token('disabled'),403]]) {
+        const r = await fetch(base+path, { method, headers: auth ? {Authorization:`Bearer ${auth}`} : {} });
+        assert.equal(r.status, expected, `${method} ${path}`);
+        assert.equal(r.headers.get('cache-control'), 'no-store');
+      }
+    }
+  } finally { await new Promise(resolve => instance.close(resolve)); }
+});

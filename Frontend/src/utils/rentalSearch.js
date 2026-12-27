@@ -40,3 +40,22 @@ export function vehiclePrice(vehicle, business) {
   const amount = Number(vehicle.pricePerDay);
   return Number.isFinite(amount) && amount > 0 ? { amount, unit: 'day', provenance: 'UNKNOWN' } : { amount: null, provenance: 'UNKNOWN' };
 }
+
+// Interleave providers in default order, without changing explicit sorts.
+export function diversifyProviders(items) {
+  const groups = new Map();
+  items.forEach((item, index) => {
+    const key = item.id || item._id || item.businessName?.trim().toLowerCase() || `unknown-${index}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  });
+  const result = [];
+  let remaining = true;
+  while (remaining) {
+    remaining = false;
+    for (const group of groups.values()) {
+      if (group.length) { result.push(group.shift()); remaining = true; }
+    }
+  }
+  return result;
+}
